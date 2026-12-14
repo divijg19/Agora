@@ -23,7 +23,7 @@ class AsyncLLMClient:
         self.client = AsyncOpenAI(base_url=base_url, api_key=api_key)
 
         # Use an environment variable for the model, fallback to a fast open-source model
-        self.model = os.getenv("LLM_MODEL", "llama3-8b-8192")
+        self.model = os.getenv("LLM_MODEL", "openai/gpt-oss-20b")
         self.max_tokens = 150
         self.temperature = 0.7
 
@@ -39,6 +39,7 @@ class AsyncLLMClient:
             ],
             max_tokens=self.max_tokens,
             temperature=self.temperature,
+            reasoning_effort="low",
             stream=True,
         )
 
@@ -72,6 +73,7 @@ class AsyncLLMClient:
             ],
             response_format={"type": "json_object"},
             temperature=0.1,
+            reasoning_effort="low",
         )
 
         raw_content = response.choices[0].message.content
