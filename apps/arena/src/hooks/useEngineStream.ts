@@ -1,11 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 export type ArenaStatus =
-  | "idle"
-  | "debating"
-  | "judging"
-  | "completed"
-  | "error";
+  "idle" | "debating" | "judging" | "completed" | "error";
 
 export interface MatchVerdict {
   winner_id: string;
