@@ -24,7 +24,7 @@
     "concurrently": "^10.1.0"
   },
   "dependencies": {
-    "@biomejs/biome": "^2.6.11",
-    "typescript": "^7.0.2"
+    "@biomejs/biome": "^2.6.12",
+    "typescript": "^7.1.2"
   }
 }
