@@ -1,6 +1,6 @@
-from enum import Enum
-from typing import Any, Dict
 import json
+from enum import Enum
+from typing import Any
 
 
 class ArenaEvent(str, Enum):
@@ -9,8 +9,10 @@ class ArenaEvent(str, Enum):
     TURN_END = "turn_end"
     JUDGE_EVALUATING = "judge_evaluating"
     MATCH_RESULT = "match_result"
+    MATCH_ERROR = "match_error"
 
 
-def format_sse(event: ArenaEvent, data: Dict[str, Any]) -> Dict[str, Any]:
-    """Formats data into an sse-starlette compliant dictionary."""
+def format_sse(event: ArenaEvent, data: dict[str, Any]) -> dict[str, Any]:
+    """Format data into an sse-starlette compliant dictionary."""
     return {"event": event.value, "data": json.dumps(data)}
+

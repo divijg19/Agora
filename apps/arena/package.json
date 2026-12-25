@@ -1,14 +1,13 @@
 {
   "name": "arena",
   "private": true,
-  "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "type": "tsc --noEmit",
-    "lint": "biome check --write .",
-    "format": "biome format --write .",
+    "lint": "biome check .",
+    "format": "biome check --write . && biome format --write .",
     "preview": "vite preview"
   },
   "dependencies": {

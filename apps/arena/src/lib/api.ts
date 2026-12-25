@@ -11,9 +11,19 @@ export interface MatchResponse {
   match_id: string;
 }
 
-const API_BASE = import.meta.env.VITE_ENGINE_URL
-  ? `${import.meta.env.VITE_ENGINE_URL}/api`
-  : "http://localhost:8000/api";
+const ENGINE_BASE = import.meta.env.VITE_ENGINE_URL || "http://localhost:8000";
+const API_BASE = `${ENGINE_BASE}/api`;
+
+export function getEngineBaseUrl(): string {
+  return ENGINE_BASE;
+}
+
+export async function checkEngineHealth(): Promise<void> {
+  const res = await fetch(`${ENGINE_BASE}/health`);
+  if (!res.ok) {
+    throw new Error("Engine health check failed");
+  }
+}
 
 export async function startMatch(data: MatchRequest): Promise<string> {
   const res = await fetch(`${API_BASE}/match/start`, {
@@ -22,16 +32,20 @@ export async function startMatch(data: MatchRequest): Promise<string> {
     body: JSON.stringify(data),
   });
 
-  if (!res.ok) throw new Error("Failed to start match");
+  if (!res.ok) {
+    const detail = (await res.json().catch(() => null)) as {
+      detail?: string;
+    } | null;
+    throw new Error(detail?.detail || "Failed to start match");
+  }
 
   const json: MatchResponse = await res.json();
   return json.match_id;
 }
 
-// Ensure this matches exactly how the router is prefixed in FastAPI
 export async function fetchRoster(): Promise<FighterDef[]> {
   const res = await fetch(`${API_BASE}/match/roster`);
   if (!res.ok) throw new Error("Failed to fetch roster");
-  const json = await res.json();
+  const json = (await res.json()) as { roster: FighterDef[] };
   return json.roster;
 }

@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
-import { fetchRoster, startMatch } from "../lib/api";
+import { checkEngineHealth, fetchRoster, startMatch } from "../lib/api";
 import {
   getFighterYOffset,
   SETUP_HEIGHT_VH,
@@ -34,6 +34,7 @@ export function SetupScreen({
   const [hoveredA, setHoveredA] = useState<FighterDef | null>(null);
   const [hoveredB, setHoveredB] = useState<FighterDef | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [loadingStep, setLoadingStep] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [debateMode, setDebateMode] = useState<"manual" | "auto">("manual");
   const [showModePanel, setShowModePanel] = useState(false);
@@ -69,6 +70,28 @@ export function SetupScreen({
     setTopic(choice);
   };
 
+  const preloadImage = (src: string) =>
+    new Promise<void>((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve();
+      img.onerror = () => resolve(); // don't block on a missing sprite
+      img.src = src;
+    });
+
+  const preloadMatchAssets = async (a: FighterDef, b: FighterDef) => {
+    const sources = [
+      a.animations.idle,
+      a.animations.pointing,
+      b.animations.idle,
+      b.animations.pointing,
+      "/arena/Arena_Full.png",
+      "/arena/Sky.png",
+      "/arena/Backdrop.png",
+      "/arena/Arena.png",
+    ].filter(Boolean);
+    await Promise.all([...new Set(sources)].map(preloadImage));
+  };
+
   if (rosterError) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] text-center z-10 relative">
@@ -87,25 +110,34 @@ export function SetupScreen({
   }
 
   const handleStart = async () => {
-    if (!canStart) return;
-
-    if (!fighterA || !fighterB) {
-      setError("Failed to connect to the Arena Engine.");
-      return;
-    }
+    if (!canStart || !fighterA || !fighterB) return;
 
     setIsLoading(true);
     setError(null);
     try {
+      setLoadingStep("Checking engine connection...");
+      await checkEngineHealth();
+
+      setLoadingStep("Creating match...");
       const matchId = await startMatch({
-        topic,
+        topic: topic.trim(),
         fighter_a: fighterA.id,
         fighter_b: fighterB.id,
       });
-      onMatchStarted(matchId, topic, fighterA, fighterB, debateMode);
-    } catch {
-      setError("Failed to connect to the Arena Engine.");
+
+      setLoadingStep("Loading arena assets...");
+      await preloadMatchAssets(fighterA, fighterB);
+
+      setLoadingStep("Entering arena...");
+      onMatchStarted(matchId, topic.trim(), fighterA, fighterB, debateMode);
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Failed to connect to the Arena Engine.";
+      setError(message);
       setIsLoading(false);
+      setLoadingStep(null);
     }
   };
 
@@ -299,8 +331,20 @@ export function SetupScreen({
           disabled={!canStart || isLoading}
           className="mt-12 text-3xl px-16 py-4 bg-white text-black font-black uppercase tracking-[0.2em] hover:bg-gray-300 transition-colors disabled:opacity-20 disabled:hover:bg-white z-20 shadow-[0_0_40px_rgba(255,255,255,0.2)]"
         >
-          {isLoading ? "LINKING..." : "ENTER ARENA"}
+          {isLoading ? "PREPARING..." : "ENTER ARENA"}
         </button>
+
+        {isLoading && (
+          <div className="mt-6 w-full max-w-xl border border-white/10 bg-black/70 px-6 py-4 backdrop-blur-sm">
+            <p className="text-sm font-mono tracking-[0.3em] text-gray-400 uppercase mb-2">
+              Match setup
+            </p>
+            <p className="text-lg text-white font-mono">{loadingStep}</p>
+            <div className="mt-4 h-2 w-full bg-white/10 overflow-hidden">
+              <div className="h-full w-1/3 bg-arena-green animate-pulse" />
+            </div>
+          </div>
+        )}
       </div>
     </motion.div>
   );

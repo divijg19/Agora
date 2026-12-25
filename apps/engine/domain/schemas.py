@@ -1,12 +1,11 @@
-from pydantic import BaseModel
-from typing import List
 from enum import Enum
+
+from pydantic import BaseModel
 
 
 class TurnIntent(str, Enum):
     OPENING = "opening"
     COUNTER = "counter"
-    DEEPENING = "deepening"
     REBUTTAL = "rebuttal"
     CLOSING = "closing"
 
@@ -29,7 +28,8 @@ class MatchState(BaseModel):
     topic: str
     fighter_a: str
     fighter_b: str
-    turns: List[DebateTurn] = []
+    turns: list[DebateTurn] = []
     current_turn_count: int = 0
     max_turns: int = 6
-    status: str = "initialized"  # initialized, active, judging, completed
+    status: str = "initialized"  # initialized, active, judging, completed, error
+
