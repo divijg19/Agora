@@ -6,6 +6,16 @@ import { useViewportHeight } from "../hooks/useViewportHeight.ts";
 import { getCombatGroundYPixels } from "../lib/spritePositioning";
 import type { FighterDef } from "../types/fighter";
 import { CombatParallaxBackground } from "./CombatParallaxBackground";
+import { CombatEndgame } from "./combat/CombatEndgame";
+import {
+  AGGRESSIVE_INTENTS,
+  CHEVRON_DOUBLE_INTENTS,
+  colorsForCharge,
+  getVotePortraitFrame,
+  ORB_FLAME_TONGUES,
+  ORB_INNER_FLAMES,
+  STAGE_PROGRESSION,
+} from "./combat/constants";
 import { DialogueBox } from "./DialogueBox";
 import { FighterSprite } from "./FighterSprite";
 import { ModeToggle } from "./ModeToggle";
@@ -18,115 +28,6 @@ interface CombatScreenProps {
   debateMode: "manual" | "auto";
   onUpdateDebateMode?: (mode: "manual" | "auto") => void;
   onRestart: () => void;
-}
-
-const CHEVRON_DOUBLE_INTENTS = new Set([
-  "attack",
-  "counter",
-  "rebuttal",
-  "objection",
-  "special",
-]);
-
-const AGGRESSIVE_INTENTS = new Set(["attack", "counter", "objection"]);
-
-const ORB_FLAME_TONGUES = [
-  {
-    id: "north-west",
-    delay: "0s",
-    duration: "1.8s",
-  },
-  {
-    id: "north",
-    className: "left-[34%] top-[6%] h-[58%] w-[14%] rotate-[-8deg]",
-    delay: "0.16s",
-    duration: "1.55s",
-  },
-  {
-    id: "south",
-    className: "right-[34%] top-[6%] h-[58%] w-[14%] rotate-[8deg]",
-    delay: "0.28s",
-    duration: "1.55s",
-  },
-  {
-    id: "north-east",
-    className: "right-[12%] top-[16%] h-[42%] w-[12%] rotate-[22deg]",
-    delay: "0.42s",
-    duration: "1.8s",
-  },
-];
-
-// Inner flame wisps that rise within the orb volume (subtle, inward-focused).
-const ORB_INNER_FLAMES = [
-  {
-    id: "inner-left",
-    className: "left-[8%] top-[20%] h-[35%] w-[10%] rotate-[-15deg]",
-    delay: "0.05s",
-    duration: "2.2s",
-  },
-  {
-    id: "inner-center",
-    className: "left-[40%] top-[10%] h-[48%] w-[10%] rotate-[0deg]",
-    delay: "0.2s",
-    duration: "2.0s",
-  },
-  {
-    id: "inner-right",
-    className: "right-[8%] top-[20%] h-[35%] w-[10%] rotate-[15deg]",
-    delay: "0.35s",
-    duration: "2.2s",
-  },
-];
-
-const STAGE_PROGRESSION = [
-  { speedMult: 1.0, opacityMult: 0.8, scaleMult: 0.9 }, // Stage 0 (0-10%)
-  { speedMult: 1.02, opacityMult: 0.82, scaleMult: 0.92 }, // Stage 1 (10-20%)
-  { speedMult: 1.04, opacityMult: 0.84, scaleMult: 0.94 }, // Stage 2 (20-30%)
-  { speedMult: 1.06, opacityMult: 0.86, scaleMult: 0.96 }, // Stage 3 (30-40%)
-  { speedMult: 1.08, opacityMult: 0.88, scaleMult: 0.98 }, // Stage 4 (40-50%)
-  { speedMult: 1.1, opacityMult: 0.9, scaleMult: 1.0 }, // Stage 5 (50-60%)
-  { speedMult: 1.12, opacityMult: 0.92, scaleMult: 1.02 }, // Stage 6 (60-70%)
-  { speedMult: 1.14, opacityMult: 0.94, scaleMult: 1.04 }, // Stage 7 (70-80%)
-  { speedMult: 1.16, opacityMult: 0.96, scaleMult: 1.06 }, // Stage 8 (80-90%)
-  { speedMult: 1.18, opacityMult: 0.98, scaleMult: 1.08 }, // Stage 9 (90-100%)
-  { speedMult: 1.2, opacityMult: 1.0, scaleMult: 1.1 }, // Stage 10 (100%)
-];
-
-function getVotePortraitFrame(fighter: FighterDef, isMirrored = false) {
-  const spriteFolder = fighter.id.charAt(0).toUpperCase() + fighter.id.slice(1);
-  const idleHeadshot =
-    fighter.animations?.idle ??
-    `/sprites/${spriteFolder}/${spriteFolder}_Idle.gif`;
-
-  const isEconomist = fighter.id === "economist";
-  const isDoomer = fighter.id === "doomer";
-
-  const topOffset = isMirrored
-    ? isEconomist
-      ? "-40%"
-      : "-60%"
-    : isEconomist
-      ? "-35%"
-      : "-65%";
-
-  const horizontalOffset = isMirrored
-    ? isDoomer
-      ? "2.0%"
-      : isEconomist
-        ? "-2.5%"
-        : "-3.5%"
-    : isDoomer
-      ? "-2.0%"
-      : isEconomist
-        ? "2.5%"
-        : "3.0%";
-
-  return {
-    idleHeadshot,
-    topOffset,
-    horizontalOffset,
-    isMirrored,
-  };
 }
 
 type EndgamePhase = "idle" | "deliberating" | "voting";
@@ -160,7 +61,6 @@ export function CombatScreen({
     "profile",
   );
   const [userVote, setUserVote] = useState<string | null>(null);
-  const isTyping = false;
   const [activeSpeakerVisual, setActiveSpeakerVisual] = useState<string | null>(
     null,
   );
@@ -178,10 +78,7 @@ export function CombatScreen({
   const hasBufferedTurnAhead = visualTurnIndex < networkTurns.length - 1;
   const isEndgameActive = endgamePhase !== "idle";
   const isComplete =
-    status === "completed" &&
-    verdict !== null &&
-    !hasBufferedTurnAhead &&
-    !isTyping;
+    status === "completed" && verdict !== null && !hasBufferedTurnAhead;
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -219,10 +116,8 @@ export function CombatScreen({
   }, [isComplete, isEndgameActive]);
 
   useEffect(() => {
-    if (!isTyping) {
-      setActiveSpeakerVisual(currentSpeaker);
-      setActiveIntentVisual(currentIntent);
-    }
+    setActiveSpeakerVisual(currentSpeaker);
+    setActiveIntentVisual(currentIntent);
   }, [currentSpeaker, currentIntent]);
 
   useEffect(() => {
@@ -378,86 +273,6 @@ export function CombatScreen({
   const [orbPulseB, setOrbPulseB] = useState(false);
   const orbChargeRatioA = orbChargeA / 100;
   const orbChargeRatioB = orbChargeB / 100;
-
-  // Color palette helper
-  const rgba = (rgb: [number, number, number], a = 1) =>
-    `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${a})`;
-
-  // Use only blue and orange palettes. Each palette has matching stops.
-  const BLUE_STOPS: [number, number, number][] = [
-    [191, 219, 254],
-    [96, 165, 250],
-    [59, 130, 246],
-    [37, 99, 235],
-  ];
-  const ORANGE_STOPS: [number, number, number][] = [
-    [253, 186, 116],
-    [249, 115, 22],
-    [234, 88, 12],
-    [154, 52, 18],
-  ];
-
-  const colorsForCharge = (charge: number) => {
-    const clamped = Math.max(0, Math.min(100, charge));
-
-    // Fill stops stay in the same blue-to-orange family, without white.
-    let s0: [number, number, number],
-      s1: [number, number, number],
-      s2: [number, number, number],
-      s3: [number, number, number];
-    if (clamped < 70) {
-      s0 = BLUE_STOPS[0];
-      s1 = BLUE_STOPS[1];
-      s2 = BLUE_STOPS[2];
-      s3 = BLUE_STOPS[3];
-    } else {
-      s0 = ORANGE_STOPS[0];
-      s1 = ORANGE_STOPS[1];
-      s2 = ORANGE_STOPS[2];
-      s3 = ORANGE_STOPS[3];
-    }
-
-    const fillGradient = `linear-gradient(180deg, ${rgba(s0, 0.98)} 0%, ${rgba(s1, 0.95)} 24%, ${rgba(s2, 0.9)} 64%, ${rgba(s3, 0.98)} 100%)`;
-
-    // Flame palette (no white): explicit stops by charge range.
-    let fA: [number, number, number],
-      fB: [number, number, number],
-      fC: [number, number, number];
-    if (clamped < 70) {
-      fA = [37, 99, 235];
-      fB = [59, 130, 246];
-      fC = [147, 197, 253];
-    } else if (clamped < 100) {
-      fA = [234, 88, 12];
-      fB = [249, 115, 22];
-      fC = [253, 186, 116];
-    } else {
-      fA = [154, 52, 18];
-      fB = [194, 65, 12];
-      fC = [234, 88, 12];
-    }
-
-    const flameGradient = `linear-gradient(to top, ${rgba(fA, 0.95)} 0%, ${rgba(fB, 0.9)} 42%, ${rgba(fC, 0.72)} 76%, transparent 100%)`;
-    const coreGradient = `radial-gradient(circle at 50% 50%, ${rgba(fC, 0.9)} 0%, ${rgba(fB, 0.6)} 30%, ${rgba(fA, 0.2)} 70%, transparent 100%)`;
-    const coronaGradient = `radial-gradient(circle at 50% 50%, ${rgba(fB, 0.5)} 0%, ${rgba(fA, 0.2)} 50%, transparent 70%)`;
-    const backFlameGradient = `radial-gradient(ellipse at 50% 58%, ${rgba(fC, 0.95)} 0%, ${rgba(fB, 0.82)} 18%, ${rgba(fA, 0.55)} 38%, ${rgba(fA, 0.2)} 58%, transparent 76%)`;
-    const bottomCoronaGradient = `radial-gradient(ellipse at 50% 62%, ${rgba(fC, 0.9)} 0%, ${rgba(fB, 0.78)} 18%, ${rgba(fA, 0.45)} 42%, transparent 74%)`;
-    const rimGlowGradient = `radial-gradient(circle at 50% 50%, ${rgba(fC, 0.78)} 0%, ${rgba(fB, 0.42)} 34%, transparent 72%)`;
-    const tongueGradient = `linear-gradient(to top, ${rgba(fA, 0.98)} 0%, ${rgba(fB, 0.9)} 34%, ${rgba(fC, 0.55)} 76%, transparent 100%)`;
-    const highGlow = `radial-gradient(circle at 50% 50%, ${rgba(fC, 0.95)} 0%, ${rgba(fB, 0.62)} 32%, transparent 72%)`;
-
-    return {
-      fillGradient,
-      flameGradient,
-      coreGradient,
-      coronaGradient,
-      backFlameGradient,
-      bottomCoronaGradient,
-      rimGlowGradient,
-      tongueGradient,
-      highGlow,
-    };
-  };
 
   const orbColorsA = colorsForCharge(orbChargeA);
   const orbColorsB = colorsForCharge(orbChargeB);
@@ -1752,78 +1567,15 @@ export function CombatScreen({
         </div>
       )}
 
-      {/* Catastrophic Error Overlay */}
-      {status === "error" && (
-        <div className="absolute inset-0 bg-black/80 z-95 flex flex-col items-center justify-center backdrop-blur-sm border-4 border-arena-red">
-          <h1 className="text-6xl text-arena-red font-bold mb-6 tracking-widest uppercase animate-pulse">
-            CONNECTION LOST
-          </h1>
-          <p className="text-2xl text-gray-300 mb-10 max-w-lg text-center">
-            {errorMessage ??
-              "The neural link to the Arena Engine has been severed. The debate cannot continue."}
-          </p>
-          <button
-            type="button"
-            onClick={onRestart}
-            className="px-8 py-4 border-4 border-arena-red text-arena-red hover:bg-arena-red hover:text-black transition-colors font-bold text-2xl uppercase"
-          >
-            ABORT MATCH
-          </button>
-        </div>
-      )}
-
-      {/* Dedicated Judge Overlay Layer above HUD and stage */}
-      <div className="absolute inset-0 z-80 pointer-events-none">
-        {/* Judge deliberation dialogue */}
-        {!isIntroPlaying &&
-          isComplete &&
-          endgamePhase === "deliberating" &&
-          showJudgeDeliberating && (
-            <div className="absolute left-1/2 top-4 w-[70%] -translate-x-1/2">
-              <DialogueBox
-                speakerName="THE JUDGE"
-                rawText="SILENCE. THE JUDGE IS DELIBERATING."
-                isJudge
-                onTypingComplete={() => {}}
-                speakerSide="right"
-              />
-            </div>
-          )}
-
-        {/* Judge crest + text */}
-        <AnimatePresence>
-          {!isIntroPlaying &&
-            isComplete &&
-            endgamePhase === "deliberating" &&
-            showJudgeDeliberating && (
-              <motion.div
-                initial={{ y: -500, opacity: 0, scale: 2 }}
-                animate={{ y: -50, opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.8 }}
-                transition={{ type: "spring", damping: 12, stiffness: 50 }}
-                className="absolute left-1/2 bottom-32 -translate-x-1/2 flex flex-col items-center pointer-events-none"
-              >
-                <motion.div
-                  animate={{ y: [0, -10, 0] }}
-                  transition={{
-                    repeat: Infinity,
-                    duration: 3,
-                    ease: "easeInOut",
-                  }}
-                  className="text-9xl drop-shadow-[0_0_30px_rgba(253,186,116,0.75)] mb-6"
-                >
-                  ⚖️
-                </motion.div>
-                <h2 className="text-3xl text-white font-black tracking-[0.5em] uppercase drop-shadow-lg">
-                  SILENCE
-                </h2>
-                <p className="text-xl text-yellow-500 tracking-widest mt-2 animate-pulse">
-                  THE JUDGE IS DELIBERATING
-                </p>
-              </motion.div>
-            )}
-        </AnimatePresence>
-      </div>
+      <CombatEndgame
+        status={status}
+        errorMessage={errorMessage}
+        onRestart={onRestart}
+        isIntroPlaying={isIntroPlaying}
+        isComplete={isComplete}
+        endgamePhase={endgamePhase}
+        showJudgeDeliberating={showJudgeDeliberating}
+      />
     </motion.div>
   );
 }

@@ -93,8 +93,21 @@ export function useEngineStream(matchId: string | null) {
       sse.close();
     });
 
-    sse.onerror = (err) => {
-      console.error("SSE Connection Error:", err);
+    sse.addEventListener("match_error", (e) => {
+      const messageEvent = e as MessageEvent<string>;
+      try {
+        const data = JSON.parse(messageEvent.data) as { message?: string };
+        setStatus("error");
+        setErrorMessage(data.message ?? "THE ARENA ENGINE REPORTED AN ERROR.");
+      } catch {
+        setStatus("error");
+        setErrorMessage("THE ARENA ENGINE REPORTED AN ERROR.");
+      }
+      hasCompletedRef.current = true;
+      sse.close();
+    });
+
+    sse.onerror = () => {
       if (!hasCompletedRef.current) {
         setStatus("error");
         setErrorMessage("THE CONNECTION TO THE ARENA ENGINE WAS LOST.");

@@ -1,6 +1,7 @@
 import json
 import os
-from typing import AsyncGenerator, Type, TypeVar
+from collections.abc import AsyncGenerator
+from typing import TypeVar
 
 from dotenv import load_dotenv
 from openai import AsyncOpenAI
@@ -13,24 +14,25 @@ T = TypeVar("T", bound=BaseModel)
 
 class AsyncLLMClient:
     def __init__(self):
-        # By checking for an alternative BASE_URL, we can point the standard OpenAI SDK
-        # at free providers like Groq (https://api.groq.com/openai/v1) or Ollama (http://localhost:11434/v1)
         base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
-        api_key = os.getenv(
-            "OPENAI_API_KEY", "no_key_required"
-        )  # Fallback for local models
+        api_key = os.getenv("OPENAI_API_KEY", "no_key_required")
+        timeout_seconds = float(os.getenv("LLM_TIMEOUT_SECONDS", "60"))
 
-        self.client = AsyncOpenAI(base_url=base_url, api_key=api_key)
+        self.client = AsyncOpenAI(
+            base_url=base_url,
+            api_key=api_key,
+            timeout=timeout_seconds,
+        )
 
-        # Use an environment variable for the model, fallback to a fast open-source model
         self.model = os.getenv("LLM_MODEL", "openai/gpt-oss-20b")
         self.max_tokens = 150
         self.temperature = 0.7
 
+
     async def stream_generation(
         self, system_prompt: str, prompt: str
     ) -> AsyncGenerator[str, None]:
-        """Yields text chunks from any OpenAI-compatible async stream."""
+        """Yield text chunks from an OpenAI-compatible async stream."""
         response = await self.client.chat.completions.create(
             model=self.model,
             messages=[
@@ -48,7 +50,7 @@ class AsyncLLMClient:
                 yield chunk.choices[0].delta.content
 
     async def generate_structured(
-        self, system_prompt: str, prompt: str, response_model: Type[T]
+        self, system_prompt: str, prompt: str, response_model: type[T]
     ) -> T:
         """
         Forces a structured JSON output using standard JSON mode.

@@ -1,20 +1,17 @@
-from domain.schemas import MatchState, JudgeVerdict
 from domain.personas import get_persona
+from domain.schemas import JudgeVerdict, MatchState
 from infra.llm_client import llm
 
 
 async def evaluate_match(state: MatchState) -> JudgeVerdict:
-    """
-    Evaluates the entire debate transcript and outputs a structured Pydantic verdict.
-    """
+    """Evaluate the debate transcript and return a validated verdict."""
     fighter_a = get_persona(state.fighter_a)
     fighter_b = get_persona(state.fighter_b)
 
-    # Reconstruct the transcript for the judge
     history_lines = []
     for turn in state.turns:
-        p = get_persona(turn.speaker_id)
-        history_lines.append(f"[{p.name}]: {turn.text}")
+        persona = get_persona(turn.speaker_id)
+        history_lines.append(f"[{persona.name}]: {turn.text}")
 
     history_str = "\n\n".join(history_lines)
 
@@ -41,4 +38,10 @@ The winner_id MUST be exactly either '{fighter_a.id}' or '{fighter_b.id}'."""
         response_model=JudgeVerdict,
     )
 
+    if verdict.winner_id not in {fighter_a.id, fighter_b.id}:
+        raise ValueError(
+            f"Invalid winner_id '{verdict.winner_id}'. Expected '{fighter_a.id}' or '{fighter_b.id}'."
+        )
+
     return verdict
+

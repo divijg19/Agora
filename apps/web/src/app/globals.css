@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;900&family=VT323&display=swap");
 @import "tailwindcss";
 
 @theme {
@@ -9,9 +8,10 @@
   --color-agora-red: #ff3c3c;
   --color-agora-blue: #3c82ff;
 
-  --font-sans: "Inter", system-ui, sans-serif;
-  --font-mono: "VT323", monospace;
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
 }
+
 
 @layer base {
   body {
