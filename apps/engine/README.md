@@ -13,6 +13,7 @@ uv run uvicorn main:app --reload --port 8000
 
 ## Endpoints
 
+- `GET /`
 - `GET /health`
 - `GET /api/match/roster`
 - `POST /api/match/start`

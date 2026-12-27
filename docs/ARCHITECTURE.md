@@ -4,14 +4,14 @@
 
 Agora is a small monorepo with three deployable apps:
 
-- **web** (`apps/web`, Next.js): public landing page. Fetches the roster from the engine for display and pings `/health` to warm the engine.
+- **web** (`apps/web`, Next.js): public landing page. Fetches the roster from the engine for display and pings `/` to warm the engine.
 - **arena** (`apps/arena`, Vite + React): interactive debate UI. Creates a match, opens an SSE stream, renders turns, and shows the judge verdict.
 - **engine** (`apps/engine`, FastAPI): deterministic debate orchestrator. Owns personas, turn sequencing, LLM calls, and judging.
 
 ## Debate flow
 
 1. Arena loads roster from `GET /api/match/roster`.
-2. User selects fighters and topic; Arena verifies engine health (`GET /health`) while preparing combat artwork.
+2. User selects fighters and topic; Arena verifies engine readiness (`GET /`) while preparing combat artwork. Render monitors `/health` server-side.
 3. Arena creates a match via `POST /api/match/start`.
 4. Arena opens `GET /api/stream/{match_id}` (SSE).
 5. Engine emits turn events (`turn_start`, `chunk`, `turn_end`) for each turn, then `judge_evaluating` and `match_result`.

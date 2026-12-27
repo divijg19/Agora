@@ -4,8 +4,8 @@ Base URL: engine root (local `http://localhost:8000`).
 
 ## Health
 
-- `GET /health` → `{ "status": "ok", "system": "agora_engine", "version": "0.9.1", "commit": null }` (`commit` is the Render Git SHA when available)
-- `GET /` → same payload
+- `GET /health` → `{ "status": "ok", "system": "agora_engine", "version": "0.9.2", "commit": null }` (`commit` is the Render Git SHA when available)
+- `GET /` → same payload. Browser clients use this for readiness probes; Render checks `/health` server-side.
 
 ## Roster
 
