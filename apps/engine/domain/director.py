@@ -29,7 +29,6 @@ def get_intent_instruction(intent: TurnIntent) -> str:
     return instructions[intent]
 
 
-
 def build_prompts(
     state: MatchState, speaker_id: str, intent: TurnIntent
 ) -> tuple[str, str]:
@@ -57,7 +56,7 @@ Weakness: {persona.weakness}
 STRICT RULES:
 - NEVER break character.
 - NEVER use pleasantries (e.g., "Hello", "As an AI", "I understand").
-- Keep it punchy, dramatic, and concise. Maximum 4 sentences per turn.
+- Keep it punchy and dramatic. Maximum 60 words and 4 sentences per turn.
 - Speak directly to the audience or your opponent."""
 
     user_prompt = f"""Topic: {state.topic}
@@ -82,7 +81,6 @@ async def execute_turn(state: MatchState) -> AsyncGenerator[tuple[str, Any], Non
     if state.current_turn_count >= state.max_turns:
         return
 
-    state.status = "active"
     is_fighter_a = state.current_turn_count % 2 == 0
     speaker_id = state.fighter_a if is_fighter_a else state.fighter_b
 
@@ -102,16 +100,13 @@ async def execute_turn(state: MatchState) -> AsyncGenerator[tuple[str, Any], Non
         full_text += chunk
         yield ("chunk", chunk)
 
+    if not full_text.strip():
+        raise ValueError("Empty debate turn")
     completed_turn = DebateTurn(
         speaker_id=speaker_id,
         text=full_text.strip(),
         intent=intent,
     )
     state.turns.append(completed_turn)
-    state.current_turn_count += 1
-
-    if state.current_turn_count >= state.max_turns:
-        state.status = "judging"
 
     yield ("end", full_text.strip())
-

@@ -1,11 +1,10 @@
-import { getEngineUrl } from "@/lib/engineUrl";
-import type { FighterDef } from "@/types/fighter";
+import { urls } from "@/lib/endpoints";
+import type { FighterDef } from "../../../../shared/fighter";
 
 async function getRoster(): Promise<FighterDef[]> {
-  const engineUrl = getEngineUrl();
-
   try {
-    const res = await fetch(`${engineUrl}/api/match/roster`, {
+    const res = await fetch(`${urls.engine}/api/match/roster`, {
+      signal: AbortSignal.timeout(8000),
       next: { revalidate: 60 },
     });
 
@@ -78,10 +77,10 @@ export async function RosterSection() {
             return (
               <div
                 key={fighter.id}
-                className={`bg-black/50 backdrop-blur-sm border-2 ${borderColor} p-8 hover:bg-gray-900/50 transition-colors flex flex-col gap-6`}
+                className={`bg-black/50 backdrop-blur-sm border-2 ${borderColor} p-4 md:p-8 hover:bg-gray-900/50 transition-colors flex flex-col gap-6`}
               >
                 {/* Header: Avatar & Name */}
-                <div className="flex items-center gap-6">
+                <div className="flex flex-wrap items-center gap-4">
                   <div className="w-24 h-24 bg-gray-900 border-2 border-gray-700 relative overflow-hidden shrink-0">
                     {/* biome-ignore lint/performance/noImgElement: native img required for unconstrained proportional rendering */}
                     <img
@@ -99,7 +98,7 @@ export async function RosterSection() {
                   </div>
                   <div>
                     <h3
-                      className={`text-3xl font-black uppercase tracking-widest ${textColor}`}
+                      className={`text-xl lg:text-3xl font-black uppercase tracking-wide ${textColor}`}
                     >
                       {fighter.name}
                     </h3>

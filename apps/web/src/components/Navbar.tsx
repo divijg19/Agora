@@ -3,6 +3,7 @@
 import { motion, useMotionValueEvent, useScroll } from "framer-motion";
 import Link from "next/link";
 import { useState } from "react";
+import { urls } from "@/lib/endpoints";
 
 export function Navbar() {
   const { scrollY } = useScroll();
@@ -28,15 +29,21 @@ export function Navbar() {
       className="fixed top-6 left-1/2 -translate-x-1/2 w-[90%] max-w-4xl z-50 flex items-center justify-between px-8 py-4 rounded-full bg-black/60 backdrop-blur-md border border-white/10 shadow-[0_0_30px_rgba(0,0,0,0.5)]"
     >
       <div className="font-black italic text-2xl tracking-tighter">AGORA</div>
-      <div className="flex items-center gap-8 text-sm font-mono tracking-widest text-gray-300">
-        <Link href="#features" className="hover:text-white transition-colors">
+      <div className="flex items-center gap-2 md:gap-8 text-sm font-mono tracking-widest text-gray-300">
+        <Link
+          href="#features"
+          className="hidden sm:block hover:text-white transition-colors"
+        >
           FEATURES
         </Link>
-        <Link href="#roster" className="hover:text-white transition-colors">
+        <Link
+          href="#roster"
+          className="hidden sm:block hover:text-white transition-colors"
+        >
           ROSTER
         </Link>
         <a
-          href={process.env.NEXT_PUBLIC_ARENA_URL || "http://localhost:3000"}
+          href={urls.arena}
           className="px-6 py-2 bg-white text-black font-bold hover:bg-agora-red hover:text-white transition-colors rounded-full"
         >
           ENTER ARENA

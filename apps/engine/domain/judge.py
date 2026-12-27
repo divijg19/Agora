@@ -44,4 +44,3 @@ The winner_id MUST be exactly either '{fighter_a.id}' or '{fighter_b.id}'."""
         )
 
     return verdict
-

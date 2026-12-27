@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import type { FighterDef } from "../../../../shared/fighter";
 import { useViewportHeight } from "../hooks/useViewportHeight.ts";
 import {
   COMBAT_SPRITE_HEIGHT_PX,
@@ -8,7 +9,6 @@ import {
   TRANSITION_INITIAL_SCALE,
   TRANSITION_INITIAL_X_OFFSET,
 } from "../lib/spritePositioning";
-import type { FighterDef } from "../types/fighter";
 import { VersusBanner } from "./VersusBanner";
 
 interface SpriteTransitionBridgeProps {

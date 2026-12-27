@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { Navbar } from "@/components/Navbar";
 import { RosterSection } from "@/components/RosterSection";
 import { WakeUpPing } from "@/components/WakeUpPing";
+import { urls } from "@/lib/endpoints";
 
 const MARQUEE_SLOGANS = [
   '"DATA OVER FEELINGS."',
@@ -66,7 +68,7 @@ export default function Home() {
         </p>
 
         <a
-          href={process.env.NEXT_PUBLIC_ARENA_URL || "http://localhost:3000"}
+          href={urls.arena}
           className="mt-16 px-12 py-6 border-2 border-white/20 bg-white/5 backdrop-blur-sm hover:bg-white hover:text-black transition-all text-2xl font-bold tracking-[0.2em] uppercase z-10"
         >
           Enter the Arena
@@ -86,7 +88,7 @@ export default function Home() {
             How it works
           </p>
           <h2 className="text-4xl md:text-6xl font-black italic tracking-tight mb-12 uppercase">
-            A debate engine, not a chatbot.
+            Six turns. One verdict.
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {FEATURES.map((feature) => (
@@ -106,7 +108,9 @@ export default function Home() {
         </div>
       </section>
 
-      <RosterSection />
+      <Suspense fallback={<p role="status">Loading fighters…</p>}>
+        <RosterSection />
+      </Suspense>
     </main>
   );
 }

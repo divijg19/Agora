@@ -1,6 +1,8 @@
 name: CI
 
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -24,10 +26,16 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: "1.5.0"
 
       - name: Install workspace dependencies
         run: bun install --frozen-lockfile
+
+      - name: Check shared contracts
+        if: matrix.app == 'arena'
+        run: |
+          bunx biome check shared tests package.json
+          bun test tests
 
       - name: Typecheck ${{ matrix.app }}
         run: |
@@ -43,6 +51,12 @@ jobs:
         run: |
           cd apps/${{ matrix.app }}
           bun run build
+
+      - name: Exercise the production Arena bundle
+        if: matrix.app == 'arena'
+        run: |
+          bunx playwright install --with-deps chromium --only-shell
+          bun run test:browser
 
   engine:
     name: Engine
@@ -72,3 +86,44 @@ jobs:
 
       - name: Ty check
         run: uv run --with ty ty check .
+
+      - name: Test match lifecycle
+        run: uv run --locked python -m unittest discover -s tests
+
+      - name: Build engine and verify health
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build -t agora-engine .
+          docker run -d --name engine \
+            -e PORT=8080 \
+            -e OPENAI_API_KEY=test \
+            -p 127.0.0.1:8080:8080 \
+            agora-engine
+
+          # shellcheck disable=SC2329 # Invoked by the EXIT trap.
+          cleanup() {
+            status=$?
+            if [ "$status" -ne 0 ]; then
+              docker logs engine || true
+            fi
+            docker rm -f engine >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          for _ in $(seq 1 30); do
+            if response=$(curl -fsS http://127.0.0.1:8080/health 2>/dev/null); then
+              echo "$response"
+              python3 -c 'import json, sys; body = json.load(sys.stdin); assert body["status"] == "ok" and body["system"] == "agora_engine"' <<<"$response"
+              exit 0
+            fi
+            if [ "$(docker inspect --format '{{.State.Running}}' engine 2>/dev/null || echo false)" != "true" ]; then
+              echo "Engine container exited before becoming healthy." >&2
+              exit 1
+            fi
+            sleep 1
+          done
+
+          echo "Engine did not become healthy within 30 seconds." >&2
+          exit 1

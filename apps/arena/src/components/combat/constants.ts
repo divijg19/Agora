@@ -1,22 +1,17 @@
-import type { FighterDef } from "../../types/fighter";
-
-export const CHEVRON_DOUBLE_INTENTS = new Set([
-  "attack",
-  "counter",
-  "rebuttal",
-  "objection",
-  "special",
-]);
-
-export const AGGRESSIVE_INTENTS = new Set(["attack", "counter", "objection"]);
+import type { FighterDef } from "../../../../../shared/fighter";
 
 export const ORB_FLAME_TONGUES: Array<{
   id: string;
-  className?: string;
+  className: string;
   delay: string;
   duration: string;
 }> = [
-  { id: "north-west", delay: "0s", duration: "1.8s" },
+  {
+    id: "north-west",
+    className: "left-[12%] top-[16%] h-[42%] w-[12%] rotate-[-22deg]",
+    delay: "0s",
+    duration: "1.8s",
+  },
   {
     id: "north",
     className: "left-[34%] top-[6%] h-[58%] w-[14%] rotate-[-8deg]",

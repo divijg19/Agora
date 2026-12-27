@@ -4,7 +4,7 @@ Base URL: engine root (local `http://localhost:8000`).
 
 ## Health
 
-- `GET /health` → `{ "status": "ok", "system": "agora_engine" }`
+- `GET /health` → `{ "status": "ok", "system": "agora_engine", "version": "0.9.1", "commit": null }` (`commit` is the Render Git SHA when available)
 - `GET /` → same payload
 
 ## Roster
@@ -24,7 +24,13 @@ Response:
       "strategy": "...",
       "weakness": "...",
       "color": "bg-blue-600",
-      "animations": { "idle": "...", "pointing": "...", "attack": "...", "stun": "...", "special": "..." }
+      "animations": {
+        "idle": "...",
+        "pointing": "...",
+        "attack": "...",
+        "stun": "...",
+        "special": "..."
+      }
     }
   ]
 }
@@ -43,7 +49,8 @@ Response:
 ```
 
 Rules:
-- `topic` length 5-150
+
+- `topic` length 5–150 after trimming whitespace
 - fighters must exist in roster
 - fighters must be different
 
@@ -58,6 +65,7 @@ Response:
 - `GET /api/stream/{match_id}`
 
 Events:
+
 - `turn_start` — `{ "speaker_id": string, "intent": "opening"|"counter"|"rebuttal"|"closing" }`
 - `chunk` — `{ "text": string }`
 - `turn_end` — `{ "text": string }`
@@ -66,5 +74,7 @@ Events:
 - `match_error` — `{ "message": string }`
 
 Notes:
-- A match is single-use. Re-streaming a completed/active match returns `409`.
+
+- Active matches return `409` to duplicate consumers. Expired, unknown or removed matches return `404`.
+- Pending matches expire after 120 seconds. Start returns `503` when 128 matches are reserved or active.
 - Matches are removed from memory after the stream ends.

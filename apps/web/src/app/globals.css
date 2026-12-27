@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source inline("{border,text}-{red,green,purple,blue}-600");
 
 @theme {
   --color-agora-bg: #050505;
@@ -8,8 +9,11 @@
   --color-agora-red: #ff3c3c;
   --color-agora-blue: #3c82ff;
 
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
+  --font-sans: var(--font-inter), sans-serif;
+  --font-mono: var(--font-vt323), monospace;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track { animation: none !important; }
 }
 
 
