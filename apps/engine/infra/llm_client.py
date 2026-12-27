@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 from collections.abc import AsyncGenerator
@@ -14,49 +15,56 @@ T = TypeVar("T", bound=BaseModel)
 
 class AsyncLLMClient:
     def __init__(self):
-        base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
-        api_key = os.getenv("OPENAI_API_KEY", "no_key_required")
-        timeout_seconds = float(os.getenv("LLM_TIMEOUT_SECONDS", "60"))
+        api_key = os.getenv("OPENAI_API_KEY")
+        if not api_key:
+            raise RuntimeError("OPENAI_API_KEY is required")
 
         self.client = AsyncOpenAI(
-            base_url=base_url,
+            base_url="https://api.groq.com/openai/v1",
             api_key=api_key,
-            timeout=timeout_seconds,
+            timeout=30,
+            max_retries=1,
         )
 
-        self.model = os.getenv("LLM_MODEL", "openai/gpt-oss-20b")
-        self.max_tokens = 150
+        self.model = "openai/gpt-oss-20b"
+        self.max_tokens = 1024
         self.temperature = 0.7
-
 
     async def stream_generation(
         self, system_prompt: str, prompt: str
     ) -> AsyncGenerator[str, None]:
         """Yield text chunks from an OpenAI-compatible async stream."""
-        response = await self.client.chat.completions.create(
-            model=self.model,
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": prompt},
-            ],
-            max_tokens=self.max_tokens,
-            temperature=self.temperature,
-            reasoning_effort="low",
-            stream=True,
+        response = await asyncio.wait_for(
+            self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": prompt},
+                ],
+                max_completion_tokens=self.max_tokens,
+                temperature=self.temperature,
+                reasoning_effort="low",
+                stream=True,
+            ),
+            timeout=70,
         )
 
-        async for chunk in response:
-            if chunk.choices and chunk.choices[0].delta.content:
-                yield chunk.choices[0].delta.content
+        finished = False
+        async with response:
+            async for chunk in response:
+                if chunk.choices:
+                    choice = chunk.choices[0]
+                    if choice.delta.content:
+                        yield choice.delta.content
+                    if choice.finish_reason:
+                        finished = choice.finish_reason == "stop"
+        if not finished:
+            raise ValueError("Incomplete generation")
 
     async def generate_structured(
         self, system_prompt: str, prompt: str, response_model: type[T]
     ) -> T:
-        """
-        Forces a structured JSON output using standard JSON mode.
-        Uses a concrete JSON template instead of raw schema to prevent 8B model hallucinations.
-        """
-        # Create a simple dummy JSON template based on the model's keys
+        """Ask for JSON and validate the returned verdict locally."""
         example_dict = {key: "..." for key in response_model.model_fields.keys()}
         example_json = json.dumps(example_dict, indent=2)
 
@@ -75,9 +83,12 @@ class AsyncLLMClient:
             ],
             response_format={"type": "json_object"},
             temperature=0.1,
+            max_completion_tokens=1536,
             reasoning_effort="low",
         )
 
+        if response.choices[0].finish_reason != "stop":
+            raise ValueError("Incomplete verdict")
         raw_content = response.choices[0].message.content
         if raw_content is None:
             raise ValueError("LLM returned no content for structured response")

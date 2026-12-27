@@ -1,6 +1,6 @@
 from enum import Enum
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class TurnIntent(str, Enum):
@@ -17,6 +17,7 @@ class DebateTurn(BaseModel):
 
 
 class JudgeVerdict(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, str_min_length=1)
     winner_id: str
     fighter_a_critique: str
     fighter_b_critique: str
@@ -28,8 +29,11 @@ class MatchState(BaseModel):
     topic: str
     fighter_a: str
     fighter_b: str
-    turns: list[DebateTurn] = []
-    current_turn_count: int = 0
+    turns: list[DebateTurn] = Field(default_factory=list)
+
+    @property
+    def current_turn_count(self) -> int:
+        return len(self.turns)
+
     max_turns: int = 6
     status: str = "initialized"  # initialized, active, judging, completed, error
-

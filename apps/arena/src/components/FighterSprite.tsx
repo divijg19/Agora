@@ -1,26 +1,17 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
+import type { FighterDef } from "../../../../shared/fighter";
 import type { MatchVerdict } from "../hooks/useEngineStream";
 import {
   COMBAT_SPRITE_HEIGHT_PX,
   getFighterYOffset,
 } from "../lib/spritePositioning";
-import type { FighterDef } from "../types/fighter";
-
-const POINTING_INTENTS = [
-  "counter",
-  "rebuttal",
-  "attack",
-  "objection",
-] as const;
 
 interface FighterSpriteProps {
   fighter: FighterDef;
   isActive: boolean;
   facing: "left" | "right";
-  hp: number;
   currentIntent?: string | null;
-  isIntroPlaying: boolean;
   isBeingAttacked?: boolean;
   verdict?: MatchVerdict | null;
   userVote?: string | null;
@@ -30,9 +21,7 @@ export function FighterSprite({
   fighter,
   isActive,
   facing,
-  hp: _hp,
   currentIntent,
-  isIntroPlaying: _isIntroPlaying,
   isBeingAttacked = false,
   verdict,
   userVote,
@@ -42,12 +31,7 @@ export function FighterSprite({
   const currentIntentKey = currentIntent ?? "";
   const isCounter = currentIntentKey === "counter";
   const isMirrored = facing === "left";
-  const isPointing =
-    isActive &&
-    POINTING_INTENTS.includes(
-      currentIntentKey as (typeof POINTING_INTENTS)[number],
-    );
-
+  const isPointing = isActive && (isCounter || currentIntent === "rebuttal");
   useEffect(() => {
     if (isBeingAttacked) {
       setIsStunned(true);

@@ -1,11 +1,12 @@
 {
   "name": "agora-monorepo",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "private": true,
   "workspaces": [
     "apps/*"
   ],
   "scripts": {
+    "test:browser": "node tests/arena.mjs",
     "dev": "concurrently \"bun run dev:engine\" \"bun run dev:arena\" \"bun run dev:web\"",
     "dev:engine": "cd apps/engine && uv run uvicorn main:app --reload --port 8000",
     "dev:arena": "cd apps/arena && bun run dev",
@@ -21,11 +22,12 @@
     "type:engine": "cd apps/engine && uv run ty check .",
     "type:arena": "cd apps/arena && bun type",
     "type:web": "cd apps/web && bun type",
-    "qa": "bun lint && bun type"
+    "test": "bun test tests && cd apps/engine && uv run --locked python -m unittest discover -s tests",
+    "qa": "bun lint && bun type && bun run test"
   },
-
   "devDependencies": {
-    "concurrently": "^10.1.0"
+    "concurrently": "^10.1.0",
+    "playwright": "1.66.1"
   },
   "dependencies": {
     "@biomejs/biome": "^2.6.12",

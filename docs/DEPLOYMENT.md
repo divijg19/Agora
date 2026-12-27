@@ -1,39 +1,24 @@
 # Deployment
 
-Agora runs as three deployments:
+All three projects track `main`. CI runs on pull requests, pushes to `main` and manual dispatch. A successful PR check alone does not verify the merge commit.
 
-- **Web**: Vercel project rooted at `apps/web`
-- **Arena**: Vercel project rooted at `apps/arena`
-- **Engine**: Render web service rooted at `apps/engine` (Docker)
+| Service       | Root          | Runtime              | Production origin               |
+| ------------- | ------------- | -------------------- | ------------------------------- |
+| `agora-web`   | `apps/web`    | Vercel Next.js       | https://agora-home.vercel.app   |
+| `agora-arena` | `apps/arena`  | Vercel Vite (`dist`) | https://agora-arena.vercel.app  |
+| `Agora`       | `apps/engine` | Render Docker        | https://agora-v1fp.onrender.com |
 
-## Engine (Render)
+## Configuration
 
-- Build: Docker (`apps/engine/Dockerfile`)
-- Health check: `GET /health`
-- Env vars:
-  - `OPENAI_API_KEY`
-  - `OPENAI_BASE_URL` (OpenAI-compatible endpoint)
-  - `LLM_MODEL`
-  - `LLM_TIMEOUT_SECONDS` (optional, default 60)
-  - `CORS_ORIGINS` (comma-separated; include deployed web + arena origins)
+- Both Vercel projects need access to files outside the project root. Build with `bun run build`. No public environment variables are required.
+- Render: use `./Dockerfile`, context `.`, health path `/health`, one instance, one worker and automatic deployment after checks pass. Set `OPENAI_API_KEY` to a Groq API key. Render supplies `PORT` and `RENDER_GIT_COMMIT`.
+- [Public origins](../apps/engine/origins.json) are shared by the frontends and engine CORS policy. Update them together if a domain changes. Preview origins are excluded. CORS controls browser access; configure provider spend limits for this public service.
+- After verifying rollout, obsolete settings may be removed: `VITE_ENGINE_URL`, `NEXT_PUBLIC_ENGINE_URL`, `NEXT_PUBLIC_ARENA_URL`, `CORS_ORIGINS`, `OPENAI_BASE_URL`, `LLM_MODEL`, `LLM_TIMEOUT_SECONDS`. Preserve prior settings for rollback to older builds.
 
-## Arena (Vercel)
+## Release verification
 
-- Root directory: `apps/arena`
-- Build command: `bun run build`
-- Output: Vite default (`dist`)
-- Env vars:
-  - `VITE_ENGINE_URL` = deployed engine URL (e.g. `https://agora-engine.onrender.com`)
-
-## Web (Vercel)
-
-- Root directory: `apps/web`
-- Build command: `bun run build`
-- Env vars:
-  - `NEXT_PUBLIC_ENGINE_URL` = deployed engine URL
-  - `NEXT_PUBLIC_ARENA_URL` = deployed arena URL
-
-## Release
-
-- Version source of truth: root `package.json`.
-- Tag `v0.9.0` on `main` after merge.
+1. Confirm all checks on the merged SHA. Compare both Vercel deployments and the Render live commit to it. Inspect Render events if deployment is skipped.
+2. Check `/health` for version and commit. This endpoint tests process availability only.
+3. Open Arena from the landing page. Verify the roster, match start and a single event stream. Confirm six **nonempty** turns, pause/resume, manual and automatic advance, voting, verdict and transcript. This uses live provider quota.
+4. Check an offline reload and retry. Review sanitized `match.failed` logs for stage, provider status and completed turn count. An SSE HTTP 200 alone cannot verify generation.
+5. Tag only after merge and successful verification. If a rollout fails, restore the previous working deployments and their configuration.

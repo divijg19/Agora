@@ -1,5 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;600;800&display=swap");
 @import "tailwindcss";
+@source inline("{bg,border,text}-{red,green,purple,blue}-600");
 
 @theme {
   --color-arena-bg: #0a0a0a;

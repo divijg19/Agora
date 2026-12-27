@@ -1,36 +1,21 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect } from "react";
-import { useTypewriter } from "../hooks/useTypewriter";
+import { useLayoutEffect, useRef } from "react";
 
 interface DialogueBoxProps {
   speakerName: string | null;
   rawText: string;
-  isJudge?: boolean;
-  onTypingComplete?: () => void;
   speakerSide: "left" | "right";
 }
 
-function DialogueTail({
-  speakerSide,
-  isJudge,
-}: {
-  speakerSide: "left" | "right";
-  isJudge: boolean;
-}) {
-  const clipId = `dialogue-tail-clip-${speakerSide}-${isJudge ? "judge" : "speaker"}`;
-  const bladeFill = isJudge ? "#5b4300" : "#171717";
-  const bladeHighlight = isJudge ? "#fff1a8" : "#f5f5f5";
-  const sheenStops = isJudge
-    ? [
-        "rgba(255, 248, 197, 0)",
-        "rgba(255, 248, 197, 0.65)",
-        "rgba(255, 248, 197, 0)",
-      ]
-    : [
-        "rgba(255, 255, 255, 0)",
-        "rgba(255, 255, 255, 0.65)",
-        "rgba(255, 255, 255, 0)",
-      ];
+function DialogueTail({ speakerSide }: { speakerSide: "left" | "right" }) {
+  const clipId = `dialogue-tail-clip-${speakerSide}`;
+  const bladeFill = "#171717";
+  const bladeHighlight = "#f5f5f5";
+  const sheenStops = [
+    "rgba(255, 255, 255, 0)",
+    "rgba(255, 255, 255, 0.65)",
+    "rgba(255, 255, 255, 0)",
+  ];
 
   return (
     <motion.svg
@@ -97,18 +82,13 @@ function DialogueTail({
 export function DialogueBox({
   speakerName,
   rawText,
-  isJudge = false,
-  onTypingComplete,
   speakerSide,
 }: DialogueBoxProps) {
-  const { displayedText, isTyping } = useTypewriter(rawText, 20);
-
-  useEffect(() => {
-    if (!isTyping && displayedText === rawText && rawText.length > 0) {
-      onTypingComplete?.();
-    }
-  }, [isTyping, displayedText, rawText, onTypingComplete]);
-
+  const body = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (rawText && body.current)
+      body.current.scrollTop = body.current.scrollHeight;
+  }, [rawText]);
   return (
     <AnimatePresence mode="wait">
       <motion.div
@@ -116,18 +96,12 @@ export function DialogueBox({
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -10 }}
-        className={`relative overflow-visible border-4 pl-6 pr-6 py-2 bg-black/70 min-h-30 ${
-          isJudge ? "border-yellow-500" : "border-arena-border"
-        } ${speakerSide === "left" ? "rounded-r-xl" : "rounded-l-xl"}`}
+        className={`relative overflow-visible border-4 px-6 py-2 bg-black/70 min-h-30 border-arena-border ${speakerSide === "left" ? "rounded-r-xl" : "rounded-l-xl"}`}
       >
-        <DialogueTail speakerSide={speakerSide} isJudge={isJudge} />
+        <DialogueTail speakerSide={speakerSide} />
 
         {/* Speaker Badge (UI Font - Monospace) */}
-        <div
-          className={`text-lg font-bold uppercase tracking-widest mb-3 font-mono ${
-            isJudge ? "text-yellow-500" : "text-gray-500"
-          }`}
-        >
+        <div className="text-lg font-bold uppercase tracking-widest mb-3 font-mono text-gray-300">
           {speakerName
             ? `>> ${speakerName} TRANSMITTING...`
             : ">> AWAITING NEURAL LINK..."}
@@ -135,19 +109,16 @@ export function DialogueBox({
 
         {/* The Argument Text (Modern Font - Sans Serif, Reduced Size) */}
         <div
-          className={`text-xl leading-relaxed font-sans font-normal tracking-wide ${
-            isJudge ? "text-yellow-100" : "text-gray-200"
-          }`}
+          ref={body}
+          className="max-h-[42dvh] overflow-y-auto text-base md:text-xl leading-relaxed font-sans font-normal tracking-wide text-gray-200"
         >
-          {displayedText}
+          {rawText}
 
           {/* Elegant Cursor */}
           <motion.span
             animate={{ opacity: [1, 0] }}
             transition={{ repeat: Infinity, duration: 0.8 }}
-            className={`inline-block w-2 h-6 ml-2 align-middle ${
-              isJudge ? "bg-yellow-500" : "bg-white"
-            }`}
+            className="inline-block w-2 h-6 ml-2 align-middle bg-white"
           />
         </div>
       </motion.div>

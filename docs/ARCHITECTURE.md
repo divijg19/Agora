@@ -11,11 +11,12 @@ Agora is a small monorepo with three deployable apps:
 ## Debate flow
 
 1. Arena loads roster from `GET /api/match/roster`.
-2. User selects fighters + topic; arena verifies engine health (`GET /health`).
+2. User selects fighters and topic; Arena verifies engine health (`GET /health`) while preparing combat artwork.
 3. Arena creates a match via `POST /api/match/start`.
 4. Arena opens `GET /api/stream/{match_id}` (SSE).
 5. Engine emits turn events (`turn_start`, `chunk`, `turn_end`) for each turn, then `judge_evaluating` and `match_result`.
-6. On error, engine emits `match_error` and closes the stream.
+6. Arena buffers turns independently of playback. The first text starts the intro. The verdict waits for the final displayed turn and the player's vote.
+7. On generation error the engine emits `match_error` and closes the stream. Arena retains received text until reset.
 
 ## Engine internals
 
@@ -31,4 +32,4 @@ Agora is a small monorepo with three deployable apps:
 
 ## State model
 
-Matches are in-memory (`app.state.matches`) by design for v0.9.0. A match is single-use: it can be streamed once, then it is removed after completion, error, or disconnect.
+Matches live in `app.state.matches` in a single worker. Each match is claimed before streaming, then removed after completion, error or disconnect. Unclaimed matches expire after two minutes. A restart loses in-flight matches. Multiple workers would require shared coordination.

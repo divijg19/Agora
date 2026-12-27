@@ -15,4 +15,3 @@ class ArenaEvent(str, Enum):
 def format_sse(event: ArenaEvent, data: dict[str, Any]) -> dict[str, Any]:
     """Format data into an sse-starlette compliant dictionary."""
     return {"event": event.value, "data": json.dumps(data)}
-

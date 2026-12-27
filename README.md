@@ -1,67 +1,17 @@
-# Agora
+# `Agora`
+> Where ideas fight
 
-**Where ideas fight.**
+[Meet the fighters](https://agora-home.vercel.app/#roster) · [Enter the arena](https://agora-arena.vercel.app)
+**Two AI fighters. Six turns. One verdict.**
 
-Agora is a live AI debate arena. Pick two fighters, set a topic, and watch a structured, turn-based duel unfold — then get a verdict.
+Should cities ban cars? Put the Economist up against the Philosopher. Or let the Technologist defend the future against the Doomer.
 
-## What it does
+Choose a topic, follow the arguments as they arrive, and cast your vote before the judge reveals the winner. Step through each exchange yourself or switch to automatic playback. After the verdict, review the full transcript.
 
-- **Pick fighters**: distinct personas with a voice, strategy, and weakness.
-- **Set the topic**: any question worth arguing.
-- **Watch it play out**: turn-based debate streamed live from the engine.
-- **Get the call**: an AI judge scores the duel and declares a winner.
+No account required. Matches are temporary, so review the debate before leaving the arena. Topics and generated arguments are sent to Groq for generation and judging.
 
-## Apps
+## Run your own arena
 
-| App | Role | Default local URL |
-| --- | --- | --- |
-| `apps/web` | Landing page | `http://localhost:3001` |
-| `apps/arena` | Debate arena UI | `http://localhost:3000` |
-| `apps/engine` | FastAPI debate engine (SSE) | `http://localhost:8000` |
+With Bun, uv and Python 3.12 installed, copy `apps/engine/.env.example` to `apps/engine/.env` and set `OPENAI_API_KEY` to a Groq API key. Run `bun install --frozen-lockfile` and `bun run dev`, then open [the local arena](http://localhost:3000).
 
-## Quick start
-
-```bash
-# install JS deps
-bun install
-
-# run engine (separate terminal)
-cd apps/engine
-uv sync --locked
-uv run uvicorn main:app --reload --port 8000
-
-# run web + arena (from repo root)
-bun run dev:web
-bun run dev:arena
-```
-
-## Configuration
-
-Copy the env examples and set values:
-
-- `apps/engine/.env.example` → `apps/engine/.env`
-- `apps/arena/.env.example` → `apps/arena/.env.local`
-- `apps/web/.env.example` → `apps/web/.env.local`
-
-See [`docs/deployment.md`](./docs/deployment.md) for Vercel/Render setup.
-
-## Quality
-
-```bash
-bun run type
-bunx biome check .
-cd apps/engine && uv run ruff check . && uv run ty check .
-```
-
-CI runs the same checks on pull requests (`.github/workflows/ci.yml`).
-
-## Docs
-
-- [Architecture](./docs/architecture.md)
-- [Development](./docs/development.md)
-- [Deployment](./docs/deployment.md)
-- [API](./docs/api.md)
-
-## License
-
-No license file is currently included.
+[Development](docs/DEVELOPMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Deployment](docs/DEPLOYMENT.md)

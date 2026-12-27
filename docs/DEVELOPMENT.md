@@ -1,50 +1,24 @@
 # Development
 
-## Prerequisites
+Use Bun 1.5, Python 3.12 and uv. From the repository root:
 
-- Bun (workspace/package management)
-- Python 3.12+
-- uv
-
-## Install
-
-```bash
-bun install
-cd apps/engine && uv sync --locked
+```sh
+bun install --frozen-lockfile
+uv sync --project apps/engine --locked
 ```
 
-## Run locally
+Copy `apps/engine/.env.example` to `apps/engine/.env` if the file doesn't already exist. Set `OPENAI_API_KEY` to a Groq key. Start everything with `bun run dev`, or use `dev:web` (3001), `dev:arena` (3000) and `dev:engine` (8000) separately. Development clients use localhost. Production builds use the public domains, including when previewed locally.
 
-```bash
-# engine
-cd apps/engine
-uv run uvicorn main:app --reload --port 8000
-
-# arena (Vite)
-cd apps/arena
-bun run dev
-
-# web (Next.js)
-cd apps/web
-bun run dev
+```sh
+bun run qa
+bunx biome check shared tests package.json
+bun run --filter arena build
+bunx playwright install chromium --only-shell
+bun run test:browser
+bun run --filter web build
+docker build -t agora-engine apps/engine
 ```
 
-Or from root: `bun run dev` (runs engine + arena + web).
+Install Ruff and ty on PATH for local QA. `bun run test` runs Bun and Python tests without provider access. `bun run format` writes frontend fixes. Tests exercise the actual FastAPI routes with mocked model responses.
 
-## Checks
-
-```bash
-# frontend
-bun run type
-bunx biome check .
-
-# engine
-cd apps/engine
-uv run ruff check .
-uv run ty check .
-```
-
-## Notes
-
-- Root `package.json` version is the release source of truth.
-- Lint/format scripts in app packages are write-mode for local use; CI uses non-mutating checks.
+Root `package.json` owns the release version. Mirror it in `apps/engine/pyproject.toml` and run `uv lock --project apps/engine`. CI checks the mirror because the Docker build only receives `apps/engine`.

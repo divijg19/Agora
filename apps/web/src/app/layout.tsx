@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { Inter, VT323 } from "next/font/google";
+import { urls } from "@/lib/endpoints";
 import "./globals.css";
 
 const inter = Inter({
-  variable: "--font-sans",
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
 const vt323 = VT323({
-  variable: "--font-mono",
+  variable: "--font-vt323",
   weight: "400",
   subsets: ["latin"],
 });
@@ -17,7 +18,8 @@ export const metadata: Metadata = {
   title: "Agora | Where ideas fight",
   description:
     "Agora is a live AI debate arena. Pick two fighters, set a topic, and watch a structured argument unfold.",
-  metadataBase: new URL("https://agora-web.vercel.app"),
+  metadataBase: new URL(urls.web),
+  alternates: { canonical: "/" },
   openGraph: {
     title: "Agora | Where ideas fight",
     description:
