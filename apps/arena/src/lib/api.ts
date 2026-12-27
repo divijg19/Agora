@@ -14,10 +14,26 @@ export interface MatchResponse {
 
 export const { engine } = endpoints(import.meta.env.DEV);
 const API_BASE = `${engine}/api`;
+const REQUEST_TIMEOUT = 60000;
+
+async function request(input: string, init: RequestInit) {
+  try {
+    return await fetch(input, init);
+  } catch (error) {
+    if ((error as { name?: unknown } | null)?.name === "TimeoutError") {
+      throw new Error(
+        "The arena engine took too long to respond. Please try again.",
+      );
+    }
+    throw new Error(
+      "Could not reach the arena engine. Check your connection or browser extensions, then retry.",
+    );
+  }
+}
 
 export async function checkEngineHealth(): Promise<void> {
-  const res = await fetch(`${engine}/health`, {
-    signal: AbortSignal.timeout(60000),
+  const res = await request(`${engine}/`, {
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT),
   });
   if (!res.ok || (await res.json()).system !== "agora_engine") {
     throw new Error("Engine health check failed");
@@ -25,9 +41,9 @@ export async function checkEngineHealth(): Promise<void> {
 }
 
 export async function startMatch(data: MatchRequest): Promise<string> {
-  const res = await fetch(`${API_BASE}/match/start`, {
+  const res = await request(`${API_BASE}/match/start`, {
     method: "POST",
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT),
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
@@ -49,8 +65,8 @@ export async function startMatch(data: MatchRequest): Promise<string> {
 }
 
 export async function fetchRoster(): Promise<FighterDef[]> {
-  const res = await fetch(`${API_BASE}/match/roster`, {
-    signal: AbortSignal.timeout(60000),
+  const res = await request(`${API_BASE}/match/roster`, {
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT),
   });
   if (!res.ok) throw new Error("Failed to fetch roster");
   const json = (await res.json()) as { roster: FighterDef[] };

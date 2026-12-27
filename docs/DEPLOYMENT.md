@@ -13,7 +13,7 @@ All three projects track `main`. CI runs on pull requests, pushes to `main` and 
 - Both Vercel projects need access to files outside the project root. Build with `bun run build`. No public environment variables are required.
 - Render: use `./Dockerfile`, context `.`, health path `/health`, one instance, one worker and automatic deployment after checks pass. Set `OPENAI_API_KEY` to a Groq API key. Render supplies `PORT` and `RENDER_GIT_COMMIT`.
 - [Public origins](../apps/engine/origins.json) are shared by the frontends and engine CORS policy. Update them together if a domain changes. Preview origins are excluded. CORS controls browser access; configure provider spend limits for this public service.
-- After verifying rollout, obsolete settings may be removed: `VITE_ENGINE_URL`, `NEXT_PUBLIC_ENGINE_URL`, `NEXT_PUBLIC_ARENA_URL`, `CORS_ORIGINS`, `OPENAI_BASE_URL`, `LLM_MODEL`, `LLM_TIMEOUT_SECONDS`. Preserve prior settings for rollback to older builds.
+- Only `OPENAI_API_KEY` is required. Legacy settings (`VITE_ENGINE_URL`, `NEXT_PUBLIC_ENGINE_URL`, `NEXT_PUBLIC_ARENA_URL`, `CORS_ORIGINS`, `OPENAI_BASE_URL`, `LLM_MODEL`, `LLM_TIMEOUT_SECONDS`) are ignored by the current release and can be removed. Restore legacy values only if rolling back to an older build.
 
 ## Release verification
 

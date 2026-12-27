@@ -43,6 +43,7 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   let offline = true,
+    healthBlocked = true,
     starts = 0,
     streams = 0;
   await page.route("**/*", (route) => {
@@ -57,11 +58,13 @@ try {
       return offline
         ? route.abort()
         : route.fulfill({ headers, json: { roster } });
-    if (pathname === "/health")
-      return route.fulfill({
-        headers,
-        json: { system: "agora_engine", status: "ok" },
-      });
+    if (pathname === "/")
+      return healthBlocked
+        ? route.abort()
+        : route.fulfill({
+            headers,
+            json: { system: "agora_engine", status: "ok" },
+          });
     if (pathname === "/api/match/start") {
       starts++;
       return route.fulfill({ headers, json: { match_id: "fixture" } });
@@ -89,6 +92,14 @@ try {
     .click();
   await page.getByRole("textbox").fill("Cars?");
   await button("ENTER ARENA").click();
+  await page
+    .getByText(
+      "Could not reach the arena engine. Check your connection or browser extensions, then retry.",
+    )
+    .waitFor();
+  assert.equal(starts, 0);
+  healthBlocked = false;
+  await button("RETRY").click();
   await page.getByText("Argument 1.", { exact: true }).waitFor();
   await button("Pause debate").click();
   await button(/^RESUME$/i).click();
@@ -107,7 +118,7 @@ try {
     { starts: 1, streams: 1, errors: [] },
   );
   console.log(
-    "Arena: retry, manual/auto playback, vote, six-turn transcript passed",
+    "Arena: readiness retry, manual/auto playback, vote, six-turn transcript passed",
   );
 } finally {
   await browser.close();
