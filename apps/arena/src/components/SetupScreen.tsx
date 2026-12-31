@@ -1,11 +1,12 @@
 import { ChevronsRight, Settings, Shuffle, X } from "lucide-react";
 import "./setup.css";
-import { useEffect, useState } from "react";
+import "./phone.css";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { FighterDef } from "../../../../shared/fighter";
 import { type Matchup, useStartMatch } from "../hooks/useStartMatch";
 import { fetchRoster, preload } from "../lib/api";
 import { Modal } from "./combat/Modal";
-import { DuelStage, type Player } from "./DuelStage";
+import { DuelStage, PhoneStage, type Player } from "./DuelStage";
 import { LoadingScreen } from "./LoadingScreen";
 import { ModeToggle } from "./ModeToggle";
 import {
@@ -13,12 +14,49 @@ import {
   SetupParallaxBackground,
 } from "./SetupParallaxBackground";
 
+const phoneLayout = window.matchMedia(
+  "(max-width: 767px), (max-width: 1024px) and (max-height: 500px)",
+);
+function subscribeLayout(update: () => void) {
+  phoneLayout.addEventListener("change", update);
+  return () => phoneLayout.removeEventListener("change", update);
+}
+
 interface SetupScreenProps {
   initial: Matchup | null;
   onMatchStarted: (id: string, setup: Matchup) => void;
 }
 
 export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
+  const phone = useSyncExternalStore(
+    subscribeLayout,
+    () => phoneLayout.matches,
+  );
+  const [keyboard, setKeyboard] = useState<{
+    height: number;
+    top: number;
+  } | null>(null);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport || !phone) return;
+    // Mobile browsers can shrink just the visual viewport for the keyboard.
+    function measure() {
+      if (!viewport) return;
+      const reduced =
+        viewport.scale === 1 && window.innerHeight - viewport.height > 100;
+      setKeyboard(
+        reduced ? { height: viewport.height, top: viewport.offsetTop } : null,
+      );
+    }
+    measure();
+    viewport.addEventListener("resize", measure);
+    viewport.addEventListener("scroll", measure);
+    return () => {
+      viewport.removeEventListener("resize", measure);
+      viewport.removeEventListener("scroll", measure);
+    };
+  }, [phone]);
+  const [active, setActive] = useState<Player>(1);
   const { start, loadingStep, error } = useStartMatch(onMatchStarted);
   const [scenery, setScenery] = useState<HTMLImageElement[]>([]);
   const [roster, setRoster] = useState<FighterDef[]>([]);
@@ -79,6 +117,8 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
     if (players[side === 1 ? 2 : 1]?.id === fighter.id) return;
     if (side === 1) setFighterA(fighter);
     else setFighterB(fighter);
+    const other = side === 1 ? 2 : 1;
+    setActive(players[other] ? side : other);
   }
 
   const handleRandomTopic = () => {
@@ -107,7 +147,12 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
   };
 
   return (
-    <div className="setup">
+    <div
+      className="setup"
+      data-phone={phone}
+      data-keyboard={phone && !!keyboard}
+      style={phone && keyboard ? keyboard : undefined}
+    >
       <SetupParallaxBackground images={scenery} />
       <header className="duel-header">
         <h1>Select your duel</h1>
@@ -141,14 +186,28 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
           </div>
         </Modal>
       )}
+      {phone && (
+        <PhoneStage
+          roster={roster}
+          players={players}
+          choose={choose}
+          active={active}
+          activate={setActive}
+        />
+      )}
       <div className="duel-topic">
         <label htmlFor="topic">Debate topic</label>
         <input
           id="topic"
+          enterKeyHint="done"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing)
+              e.currentTarget.blur();
+          }}
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
           maxLength={150}
-          placeholder="What should they debate?"
+          placeholder={phone ? "Enter a topic" : "What should they debate?"}
         />
         <button
           type="button"
@@ -159,7 +218,9 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
           <span>Randomize</span>
         </button>
       </div>
-      <DuelStage roster={roster} players={players} choose={choose} />
+      {!phone && (
+        <DuelStage roster={roster} players={players} choose={choose} />
+      )}
       <footer className="duel-launch">
         {error && <div role="alert">{error}</div>}
         <button type="button" disabled={!canStart} onClick={handleStart}>

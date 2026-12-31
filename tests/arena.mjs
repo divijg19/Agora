@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium, webkit } from "playwright";
-import { checkArtwork, checkLayout, checkStage, setupSizes } from "./setup.mjs";
+import {
+  checkArtwork,
+  checkLayout,
+  checkPhone,
+  checkStage,
+  setupSizes,
+} from "./setup.mjs";
 
 const { arena, engine } = JSON.parse(
   await readFile("apps/engine/origins.json", "utf8"),
@@ -147,6 +153,8 @@ for (const engineType of [webkit, chromium]) {
           width === 320 || width === 667,
         );
         if (view === "setup") {
+          const phone = width < 768 || (width <= 1024 && height <= 500);
+          await page.locator(`.setup[data-phone="${phone}"]`).waitFor();
           await checkStage(page);
           await checkLayout(page);
         }
@@ -201,12 +209,7 @@ for (const engineType of [webkit, chromium]) {
     await button("RETRY").click();
     await checkArtwork(page);
     assert.equal(await page.locator('.duelist[data-lit="false"]').count(), 2);
-    await button(/economist/i)
-      .first()
-      .click();
-    await button(/philosopher/i)
-      .last()
-      .click();
+    await checkPhone(page);
     await page.getByRole("textbox").fill(topic);
     await layouts("setup", "button,input");
     await button("Open debate mode").click();

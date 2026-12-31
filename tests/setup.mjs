@@ -80,7 +80,28 @@ export async function checkLayout(page) {
     const launch = rect(".duel-launch button");
     if (launch.bottom > innerHeight + 1 || launch.top < 0)
       errors.push("launch clipped");
-    if (innerWidth >= 768 && innerHeight > 500) {
+    if (document.querySelector(".phone-stage")) {
+      const slots = rect(".phone-slots");
+      const roster = rect(".phone-roster");
+      const gear = rect(".duel-header button");
+      if (
+        innerWidth > innerHeight
+          ? slots.right > roster.left || gear.right > roster.left
+          : slots.bottom > roster.top || gear.bottom > slots.top
+      )
+        errors.push("overlapping phone controls");
+      if (
+        document.querySelectorAll(".duel-choice").length !== 4 ||
+        document.querySelectorAll(".duel-choice:disabled").length !== 1 ||
+        document.querySelectorAll(".duel-choice b").length !== 2
+      )
+        errors.push("phone ownership lost");
+      for (const text of document.querySelectorAll(
+        ".duel-identity, .duel-choice > span:last-of-type",
+      ))
+        if (text.scrollWidth > text.clientWidth + 1)
+          errors.push("clipped name");
+    } else {
       const vs = rect(".duel-vs");
       if (
         !vs.width ||
@@ -111,4 +132,70 @@ export async function checkLayout(page) {
     return errors;
   });
   assert.deepEqual(issues, [], JSON.stringify([page.viewportSize(), issues]));
+}
+
+export async function checkPhone(page) {
+  const slots = page.locator(".phone-slots button");
+  const tiles = page.locator(".phone-roster button");
+  const pick = async (side, index) => {
+    await slots.nth(side).click();
+    await tiles.nth(index).click();
+    assert.equal(
+      await slots.nth(side).locator(".duel-identity").textContent(),
+      await tiles.nth(index).locator("span").nth(1).textContent(),
+    );
+  };
+  assert.equal(await slots.first().getAttribute("aria-pressed"), "true");
+  await tiles.first().click();
+  assert.equal(await slots.last().getAttribute("aria-pressed"), "true");
+  assert.ok(await tiles.first().isDisabled());
+  await page.getByRole("button", { name: "Randomize topic" }).click();
+  const input = page.getByRole("textbox");
+  await input.focus();
+  await page.evaluate(() => {
+    Object.defineProperty(visualViewport, "height", {
+      configurable: true,
+      value: 215,
+    });
+    visualViewport.dispatchEvent(new Event("resize"));
+  });
+  await page.locator('[data-keyboard="true"]').waitFor();
+  const launch = await page.locator(".duel-launch button").boundingBox();
+  assert.ok(
+    launch.y + launch.height <= 215 && (await input.boundingBox()).y >= 0,
+  );
+  await page.evaluate(() => {
+    delete visualViewport.height;
+    visualViewport.dispatchEvent(new Event("resize"));
+  });
+  await page.keyboard.press("Enter");
+  await slots.first().waitFor();
+  const topic = await input.inputValue();
+  assert.ok(topic.length >= 5);
+  await page.setViewportSize({ width: 667, height: 375 });
+  assert.equal(await slots.last().getAttribute("aria-pressed"), "true");
+  await tiles.nth(1).click();
+  await page.setViewportSize({ width: 280, height: 568 });
+  // Exercise every ordered pairing, freeing the other slot before a swap.
+  for (let a = 3; a >= 0; a--) {
+    for (let b = 3; b >= 0; b--) {
+      if (a === b) continue;
+      await slots.first().click();
+      if (await tiles.nth(a).isDisabled()) {
+        const free = page
+          .locator(".duel-choice:enabled[aria-pressed=false]")
+          .first();
+        const index = await free.evaluate((el) =>
+          [...el.parentElement.children].indexOf(el),
+        );
+        await pick(1, index);
+      }
+      await pick(0, a);
+      await pick(1, b);
+      assert.ok(await tiles.nth(a).isDisabled());
+      assert.ok(await page.locator(".duel-launch button").isEnabled());
+      assert.equal(await input.inputValue(), topic);
+      await checkLayout(page);
+    }
+  }
 }
