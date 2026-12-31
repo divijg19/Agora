@@ -1,5 +1,5 @@
 import { Check, LockKeyhole } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { FighterDef } from "../../../../shared/fighter";
 
 export type Player = 1 | 2;
@@ -9,6 +9,41 @@ interface StageProps {
   roster: FighterDef[];
   players: Players;
   choose: (side: Player, fighter: FighterDef) => void;
+}
+
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+function subscribeMotion(update: () => void) {
+  reduced.addEventListener("change", update);
+  return () => reduced.removeEventListener("change", update);
+}
+
+// CSS cannot pause an animated GIF. Use its first frame for a still pose.
+function Idle({ fighter }: { fighter: FighterDef }) {
+  const still = useSyncExternalStore(subscribeMotion, () => reduced.matches);
+  const ref = useRef<HTMLCanvasElement>(null);
+  const src = fighter.animations.idle;
+  useLayoutEffect(() => {
+    const canvas = ref.current;
+    if (!still || !canvas) return;
+    const image = new Image();
+    image.onload = () => {
+      canvas.width = image.naturalWidth / 2;
+      canvas.height = image.naturalHeight / 2;
+      canvas
+        .getContext("2d")
+        ?.drawImage(image, 0, 0, canvas.width, canvas.height);
+    };
+    image.src = src;
+    return () => {
+      image.onload = null;
+    };
+  }, [still, src]);
+  const props = { className: "idle-sprite", "data-fighter": fighter.id };
+  return still ? (
+    <canvas ref={ref} aria-hidden {...props} />
+  ) : (
+    <img alt="" draggable={false} src={src} {...props} />
+  );
 }
 
 function Preview({
@@ -22,12 +57,7 @@ function Preview({
 }) {
   return (
     <div aria-hidden="true" className="duelist" data-side={side} data-lit={lit}>
-      <img
-        alt=""
-        draggable={false}
-        data-fighter={fighter.id}
-        src={fighter.animations.idle}
-      />
+      <Idle fighter={fighter} />
     </div>
   );
 }
@@ -113,7 +143,7 @@ export function DuelStage({ roster, players, choose }: StageProps) {
           />
         );
       })}
-      <div className="duel-rosters">
+      <div className="duel-rosters" data-preview={preview?.side}>
         {sides.map((side) => (
           <section key={side} data-side={side} aria-label={`Player ${side}`}>
             <h2>
@@ -201,12 +231,7 @@ export function PhoneStage({
                 onClick={() => choose(active, fighter)}
               >
                 <span className="portrait">
-                  <img
-                    alt=""
-                    draggable={false}
-                    src={fighter.animations.idle}
-                    data-fighter={fighter.id}
-                  />
+                  <Idle fighter={fighter} />
                 </span>
                 <span>{fighter.name}</span>
                 {owner && (

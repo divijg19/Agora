@@ -33,8 +33,8 @@ function paint(
   ctx.drawImage(image, 0, layer.top, width, height, bleed, 0, width, height);
   const pixels = ctx.getImageData(bleed, 0, width, height);
   const data = pixels.data;
-  const white = (i: number) =>
-    data[i] === 255 && data[i + 1] === 255 && data[i + 2] === 255;
+  const matte = (i: number) =>
+    data[i] > 225 && data[i + 1] > 225 && data[i + 2] > 225;
   const stride = width * 4;
   for (let x = 0; x < width; x++) {
     const start = x * 4;
@@ -44,14 +44,19 @@ function paint(
     if (layer.name !== "sky") {
       const limit = layer.name === "crowd" ? 320 : 120;
       for (let i = start; i < start + limit * stride; i += stride)
-        if (white(i)) data[i + 3] = 0;
+        if (matte(i)) data[i + 3] = 0;
     }
     if (layer.name !== "floor") {
-      let edge = end;
-      while (edge > start && white(edge)) edge -= stride;
-      // Skip the antialiased boundary when extending the painted edge.
-      const sample = Math.max(start, edge - 2 * stride);
-      for (let i = edge + stride; i <= end; i += stride) {
+      // Fill internal cutouts behind flags and torches as well as the
+      // trailing edge. A pan can uncover either side of a narrow spire.
+      let sample = start + (layer.name === "sky" ? 0 : 600) * stride;
+      for (let i = sample + stride; i <= end; i += stride) {
+        if (!matte(i)) {
+          sample = i;
+          continue;
+        }
+        if (sample === i - stride && sample >= start + 2 * stride)
+          sample -= 2 * stride;
         data[i] = data[sample];
         data[i + 1] = data[sample + 1];
         data[i + 2] = data[sample + 2];

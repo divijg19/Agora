@@ -227,7 +227,7 @@
   width: 0;
 }
 .duelist[data-side="2"] { left: 89.5%; transform: scaleX(-1); }
-.duelist img {
+.duelist .idle-sprite {
   position: absolute;
   height: 100%;
   width: auto;
@@ -236,10 +236,10 @@
   image-rendering: pixelated;
   filter: drop-shadow(0 0 8px var(--accent));
 }
-.duelist img[data-fighter="economist"] { translate: -48% -72.6%; }
-.duelist img[data-fighter="philosopher"] { translate: -46% -76.5%; }
-.duelist img[data-fighter="doomer"] { translate: -52% -76%; }
-.duelist[data-lit="false"] img { filter: brightness(0) drop-shadow(0 0 5px var(--accent)); }
+.duelist .idle-sprite[data-fighter="economist"] { translate: -48% -72.6%; }
+.duelist .idle-sprite[data-fighter="philosopher"] { translate: -46% -76.5%; }
+.duelist .idle-sprite[data-fighter="doomer"] { translate: -52% -76%; }
+.duelist[data-lit="false"] .idle-sprite { filter: brightness(0) drop-shadow(0 0 5px var(--accent)); }
 
 .duel-launch {
   display: grid;

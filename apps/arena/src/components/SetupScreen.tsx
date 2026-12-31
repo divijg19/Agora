@@ -1,7 +1,13 @@
 import { ChevronsRight, Settings, Shuffle, X } from "lucide-react";
 import "./setup.css";
 import "./phone.css";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { FighterDef } from "../../../../shared/fighter";
 import { type Matchup, useStartMatch } from "../hooks/useStartMatch";
 import { fetchRoster, preload } from "../lib/api";
@@ -56,6 +62,9 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
       viewport.removeEventListener("scroll", measure);
     };
   }, [phone]);
+  const stage = useRef<HTMLDivElement>(null);
+  const introduced = useRef(!!initial);
+  const [pan, setPan] = useState<Player | null>(null);
   const [active, setActive] = useState<Player>(1);
   const { start, loadingStep, error } = useStartMatch(onMatchStarted);
   const [scenery, setScenery] = useState<HTMLImageElement[]>([]);
@@ -107,6 +116,52 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
     };
   }, [rosterError]);
 
+  useLayoutEffect(() => {
+    const root = stage.current;
+    if (!roster.length || !root || introduced.current) return;
+    introduced.current = true;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (motion.matches) return;
+    const animations: Animation[] = [];
+    function reveal(
+      selector: string,
+      delay: number,
+      duration: number,
+      frames: Keyframe[],
+    ) {
+      for (const element of root?.querySelectorAll(selector) ?? []) {
+        animations.push(
+          element.animate(frames, {
+            delay,
+            duration,
+            easing: "ease-out",
+            fill: "backwards",
+          }),
+        );
+      }
+    }
+    // Keep the artwork opaque where one cropped layer meets the next.
+    const light = [{ filter: "brightness(.15)" }, { filter: "brightness(1)" }];
+    reveal('[data-layer="sky"]', 0, 450, light);
+    reveal('[data-layer="crowd"]', 100, 450, light);
+    reveal('[data-layer="floor"]', 200, 400, light);
+    reveal(".duelist, .duel-plate", 300, 350, [
+      { opacity: 0.15, translate: "0 6px" },
+      { opacity: 1, translate: "0 0" },
+    ]);
+    const stop = () => {
+      for (const animation of animations) animation.cancel();
+    };
+    motion.addEventListener("change", stop, { once: true });
+    return () => motion.removeEventListener("change", stop);
+  }, [roster]);
+
+  useEffect(() => {
+    if (!pan) return;
+    const settle = window.setTimeout(() => setPan(null), 850);
+    return () => window.clearTimeout(settle);
+  }, [pan]);
+
   const canStart =
     topic.trim().length >= 5 &&
     fighterA !== null &&
@@ -119,6 +174,7 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
     else setFighterB(fighter);
     const other = side === 1 ? 2 : 1;
     setActive(players[other] ? side : other);
+    setPan(phone && !players[other] ? other : null);
   }
 
   const handleRandomTopic = () => {
@@ -148,6 +204,8 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
 
   return (
     <div
+      ref={stage}
+      data-pan={phone && !keyboard && !showModePanel ? pan : null}
       className="setup"
       data-phone={phone}
       data-keyboard={phone && !!keyboard}
@@ -192,7 +250,10 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
           players={players}
           choose={choose}
           active={active}
-          activate={setActive}
+          activate={(side) => {
+            setActive(side);
+            setPan(side);
+          }}
         />
       )}
       <div className="duel-topic">

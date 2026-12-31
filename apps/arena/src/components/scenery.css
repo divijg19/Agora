@@ -29,3 +29,16 @@
 .arena-board[data-ready] canvas {
   visibility: visible;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A camera looking left moves the scenery to the right. */
+  .setup[data-pan="1"], .setup:has(.duel-rosters[data-preview="1"]) { --look: 1; }
+  .setup[data-pan="2"], .setup:has(.duel-rosters[data-preview="2"]) { --look: -1; }
+  .arena-board [data-layer="sky"] { --depth: .5vw; }
+  .arena-board [data-layer="crowd"] { --depth: 1.25vw; }
+  .arena-board [data-layer="floor"] { --depth: 2.5vw; }
+  .arena-board canvas {
+    transform: translateX(calc(var(--look, 0) * var(--depth)));
+    transition: transform 340ms cubic-bezier(.22,.68,.32,1);
+  }
+}

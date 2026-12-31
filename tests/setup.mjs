@@ -34,6 +34,29 @@ export async function checkArtwork(page) {
       );
     }
     const actual = pixels();
+    // Both directions of travel can expose holes behind skyline details.
+    for (const direction of [-1, 1]) {
+      ctx.clearRect(0, 0, board.width, board.height);
+      for (const [i, layer] of [
+        ...document.querySelectorAll(".arena-board canvas"),
+      ].entries()) {
+        ctx.drawImage(
+          layer,
+          (full.width - layer.width) / 2 + direction * [13, 32, 64][i],
+          Math.round((parseFloat(layer.style.top) * full.height) / 100),
+        );
+      }
+      const shifted = pixels();
+      for (let i = 0; i < shifted.length; i += 4) {
+        if (
+          shifted[i + 3] !== 255 ||
+          Math.min(shifted[i], shifted[i + 1], shifted[i + 2]) > 225
+        )
+          throw new Error(
+            `Unpainted pixel at ${(i / 4) % full.width}, ${Math.floor(i / 4 / full.width)}`,
+          );
+      }
+    }
     let changed = 0;
     for (let i = 0; i < actual.length; i += 4) {
       if (
@@ -198,4 +221,95 @@ export async function checkPhone(page) {
       await checkLayout(page);
     }
   }
+}
+
+export async function watchReveal(page) {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.evaluate(() => {
+    window.reveals = [];
+    const seen = new WeakSet();
+    const observer = new MutationObserver(() => {
+      const stage = document.querySelector(".setup");
+      if (!stage || seen.has(stage)) return;
+      seen.add(stage);
+      const reveal = stage.getAnimations({ subtree: true }).map((animation) => {
+        const { delay, duration } = animation.effect.getTiming();
+        return [
+          animation.effect.target.dataset.layer ?? "players",
+          delay,
+          duration,
+        ];
+      });
+      if (reveal.length) window.reveals.push(reveal);
+    });
+    observer.observe(document.querySelector("main"), { childList: true });
+  });
+}
+
+export async function checkMotion(page) {
+  const reveals = await page.evaluate(() => window.reveals);
+  assert.deepEqual(reveals, [
+    [
+      ["sky", 0, 450],
+      ["crowd", 100, 450],
+      ["floor", 200, 400],
+      ...Array(4).fill(["players", 300, 350]),
+    ],
+  ]);
+  const position = async (direction) => {
+    await page.waitForFunction(
+      (direction) => {
+        const offsets = [
+          ...document.querySelectorAll(".arena-board canvas"),
+        ].map((layer) => new DOMMatrix(getComputedStyle(layer).transform).m41);
+        return offsets.every(
+          (actual, i) =>
+            Math.abs(
+              actual - direction * innerWidth * [0.005, 0.0125, 0.025][i],
+            ) < 0.25,
+        );
+      },
+      direction,
+      { timeout: 4000 },
+    );
+    await checkStage(page);
+  };
+  const slots = page.locator(".phone-slots button");
+  const launch = page.locator(".duel-launch button");
+  const initial = await launch.boundingBox();
+  await slots.last().click();
+  await position(-1);
+  assert.deepEqual(await launch.boundingBox(), initial);
+  await slots.first().click();
+  await position(1);
+  await position(0);
+  await page.setViewportSize({ width: 2560, height: 1080 });
+  const choices = page.locator(".duel-choice");
+  await page.locator(".duel-rosters").waitFor();
+  await page.getByRole("button", { name: "Randomize topic" }).focus();
+  await page.keyboard.press("Tab");
+  assert.ok(
+    await choices.first().evaluate((el) => el.matches(":focus-visible")),
+  );
+  await position(1);
+  await choices.last().hover();
+  await position(-1);
+  await page.mouse.move(0, 0);
+  await position(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await choices.first().hover();
+  await position(0);
+  assert.equal(await page.locator(".duelist canvas").count(), 2);
+  await page.mouse.move(0, 0);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await slots.first().waitFor();
+  assert.equal(await page.locator(".phone-roster canvas").count(), 4);
+  assert.equal(
+    await page.evaluate(
+      () =>
+        document.querySelector(".setup").getAnimations({ subtree: true })
+          .length,
+    ),
+    0,
+  );
 }

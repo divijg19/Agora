@@ -4,9 +4,11 @@ import { chromium, webkit } from "playwright";
 import {
   checkArtwork,
   checkLayout,
+  checkMotion,
   checkPhone,
   checkStage,
   setupSizes,
+  watchReveal,
 } from "./setup.mjs";
 
 const { arena, engine } = JSON.parse(
@@ -206,8 +208,10 @@ for (const engineType of [webkit, chromium]) {
     await button("RETRY").waitFor();
     await layouts("loading", "button");
     offline = false;
+    await watchReveal(page);
     await button("RETRY").click();
     await checkArtwork(page);
+    await checkMotion(page);
     assert.equal(await page.locator('.duelist[data-lit="false"]').count(), 2);
     await checkPhone(page);
     await page.getByRole("textbox").fill(topic);
@@ -219,6 +223,7 @@ for (const engineType of [webkit, chromium]) {
     await button("Manual").click();
     await page.keyboard.press("Escape");
     await page.getByRole("dialog").waitFor({ state: "detached" });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await button("ENTER ARENA").click();
     await page
       .getByText(
@@ -226,6 +231,8 @@ for (const engineType of [webkit, chromium]) {
       )
       .waitFor();
     assert.equal(starts, 0);
+    assert.equal(await page.evaluate(() => window.reveals.length), 1);
+    await page.emulateMedia({ reducedMotion: "reduce" });
     healthBlocked = false;
     await button("RETRY").click();
     await button("RETURN TO SETUP").click();
