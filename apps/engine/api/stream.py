@@ -29,6 +29,7 @@ async def stream_match(request: Request, match_id: str):
     async def event_publisher():
         try:
             while state.current_turn_count < state.max_turns:
+                metadata = {}
                 # EventSourceResponse owns the ASGI disconnect listener.
                 async for event_type, data in execute_turn(state):
                     if event_type == "start":
@@ -41,8 +42,13 @@ async def stream_match(request: Request, match_id: str):
                         )
                     elif event_type == "chunk":
                         yield format_sse(ArenaEvent.CHUNK, {"text": data})
+                    elif event_type == "punchline":
+                        metadata["punchline_start"] = data
+                        yield format_sse(ArenaEvent.PUNCHLINE_START, {"offset": data})
                     elif event_type == "end":
-                        yield format_sse(ArenaEvent.TURN_END, {"text": data})
+                        yield format_sse(
+                            ArenaEvent.TURN_END, {"text": data, **metadata}
+                        )
 
             state.status = "judging"
             yield format_sse(ArenaEvent.JUDGE_EVALUATING, {})

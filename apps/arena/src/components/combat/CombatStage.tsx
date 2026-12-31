@@ -115,6 +115,8 @@ export function CombatStage({
           <DialogueBox
             key={turn.id}
             speakerName={speakerName}
+            color={isASpeaking ? fighterA.color : fighterB.color}
+            punchlineStart={turn.punchlineStart}
             rawText={rawText}
             speakerSide={isASpeaking ? "left" : "right"}
           />

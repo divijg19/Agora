@@ -5,6 +5,7 @@ from typing import Any
 
 class ArenaEvent(str, Enum):
     TURN_START = "turn_start"
+    PUNCHLINE_START = "punchline_start"
     CHUNK = "chunk"
     TURN_END = "turn_end"
     JUDGE_EVALUATING = "judge_evaluating"

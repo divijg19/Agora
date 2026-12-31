@@ -1,7 +1,11 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useLayoutEffect, useRef } from "react";
 
+import { ArgumentText } from "./ArgumentText";
+
 interface DialogueBoxProps {
+  color: string;
+  punchlineStart?: number;
   speakerName: string | null;
   rawText: string;
   speakerSide: "left" | "right";
@@ -82,6 +86,8 @@ function DialogueTail({ speakerSide }: { speakerSide: "left" | "right" }) {
 export function DialogueBox({
   speakerName,
   rawText,
+  color,
+  punchlineStart,
   speakerSide,
 }: DialogueBoxProps) {
   const body = useRef<HTMLElement>(null);
@@ -113,7 +119,7 @@ export function DialogueBox({
           tabIndex={0}
           className="dialogue-text overflow-y-auto text-base md:text-xl leading-relaxed font-sans font-normal tracking-wide text-gray-200"
         >
-          {rawText}
+          <ArgumentText text={rawText} start={punchlineStart} color={color} />
 
           {/* Elegant Cursor */}
           <motion.span
