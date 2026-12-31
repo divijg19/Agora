@@ -25,10 +25,20 @@ const stream =
   ["opening", "opening", "counter", "rebuttal", "closing", "closing"]
     .map((intent, i) => {
       const text = i === 0 ? opening : `Argument ${i + 1}.`;
+      const marked = [2, 4, 5].includes(i);
+      const line = " That won't add up!";
       return (
         event("turn_start", { intent, speaker_id: roster[i % 2].id }) +
         event("chunk", { text }) +
-        event("turn_end", { text })
+        (marked
+          ? event("chunk", { text: " " }) +
+            event("punchline_start", { offset: text.length + 1 }) +
+            event("chunk", { text: line.trim() }) +
+            event("turn_end", {
+              text: text + line,
+              punchline_start: text.length + 1,
+            })
+          : event("turn_end", { text }))
       );
     })
     .join("") +
@@ -243,7 +253,8 @@ for (const engineType of [webkit, chromium]) {
     await button("Pause debate").click();
     await button("Auto").click();
     await button(/^RESUME$/i).click();
-    await page.getByText("Argument 6.", { exact: true }).waitFor();
+    await page.locator(".match-dialogue mark").waitFor();
+    await page.getByText("TURN 6", { exact: true }).waitFor();
     await page.getByText(/cast your vote/i).waitFor();
     await layouts("vote", "dialog button");
     await button(/economist/i).click();
@@ -254,6 +265,7 @@ for (const engineType of [webkit, chromium]) {
     await layouts("verdict", "dialog button");
     await button(/review debate/i).click();
     await layouts("transcript", "dialog button,dialog h2");
+    assert.equal(await page.locator("dialog mark").count(), 3);
     assert.equal(await page.getByText(/^Argument \d\./).count(), 6);
     assert.deepEqual(
       { starts, streams, errors },

@@ -51,6 +51,7 @@ export function useEngineStream(
         );
       for (const event of [
         "turn_start",
+        "punchline_start",
         "chunk",
         "turn_end",
         "judge_evaluating",

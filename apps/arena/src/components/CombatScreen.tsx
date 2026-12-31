@@ -4,6 +4,7 @@ import type { FighterDef } from "../../../../shared/fighter";
 import { useDebatePlayback } from "../hooks/useDebatePlayback";
 import { useEngineStream } from "../hooks/useEngineStream";
 import { type Matchup, useStartMatch } from "../hooks/useStartMatch";
+import { ArgumentText } from "./ArgumentText";
 import { CombatControls } from "./combat/CombatControls";
 import { CombatStage } from "./combat/CombatStage";
 import { FighterHUD } from "./combat/FighterHUD";
@@ -75,7 +76,13 @@ export function CombatScreen({
         {turns.map((t) => (
           <p key={t.id} className="mx-auto max-w-3xl mb-4 text-left">
             <strong>{t.speaker_id}: </strong>
-            {t.text}
+            <ArgumentText
+              text={t.text}
+              start={t.punchlineStart}
+              color={
+                t.speaker_id === fighterA.id ? fighterA.color : fighterB.color
+              }
+            />
           </p>
         ))}
       </div>

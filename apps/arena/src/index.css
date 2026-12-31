@@ -1,6 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;600;800&display=swap");
 @import "tailwindcss";
-@source inline("{bg,border,text}-{red,green,purple,blue}-600");
+@source inline("{bg,border,text,decoration}-{red,green,purple,blue}-600");
 
 @theme {
   --color-arena-bg: #0a0a0a;
@@ -181,6 +181,7 @@ main {
   margin: env(safe-area-inset-top) var(--safe-x) env(safe-area-inset-bottom);
   height: var(--safe-height);
 }
+mark { color: white; }
 button { min-height: 44px; min-width: 44px; touch-action: manipulation; }
 :focus-visible { outline: 2px solid white; outline-offset: 2px; }
 .setup button[aria-pressed="true"] { opacity: 1; background: #101628e6; }

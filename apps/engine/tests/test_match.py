@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 os.environ["OPENAI_API_KEY"] = "test"
 
 from api.stream import stream_match
+from domain.director import dialogue
 from domain.schemas import JudgeVerdict
 from infra.llm_client import llm
 from main import app
@@ -44,6 +45,26 @@ class MatchTests(unittest.TestCase):
         response = self.client.post("/api/match/start", json=MATCH)
         self.assertEqual(response.status_code, 200)
         return response.json()["match_id"]
+
+    def test_punchline_stream(self):
+        prompts = []
+
+        async def generate(system, user):
+            prompts.append((system, user))
+            yield "🪙 Costs. [["
+            yield "HIT]] Pay up."
+
+        with patch.object(llm, "stream_generation", generate):
+            result = self.client.get("/api/stream/" + self.start())
+        self.assertEqual(len(prompts), 6)
+        self.assertEqual(["[[HIT]]" in s for s, _ in prompts], [False] * 2 + [True] * 4)
+        self.assertNotIn("[[HIT]]", "".join(u for _, u in prompts))
+        self.assertNotIn("[[HIT]]", str(self.judge.call_args))
+        self.assertNotIn("[[HIT]]", result.text)
+        self.assertEqual(result.text.count("event: punchline_start"), 4)
+        self.assertEqual(result.text.count('"punchline_start": 10'), 4)
+        self.assertEqual(result.text.count('"offset": 10'), 4)
+        self.judge.assert_awaited_once()
 
     def test_origins(self):
         origins = json.loads((Path(__file__).parents[1] / "origins.json").read_text())
@@ -171,3 +192,54 @@ class MatchTests(unittest.TestCase):
         with patch("api.routes.PENDING_SECONDS", 0):
             mid = self.start()
         self.assertEqual(self.client.get("/api/stream/" + mid).status_code, 404)
+
+
+class DialogueTests(unittest.IsolatedAsyncioTestCase):
+    async def test_split_marker(self):
+        text = "  Look. [[HIT]]  Again!"
+        for split in range(len(text) + 1):
+
+            async def chunks():
+                yield text[:split]
+                yield text[split:]
+
+            events = [event async for event in dialogue(chunks(), True)]
+            self.assertEqual(events[-2:], [("punchline", 6), ("chunk", "Again!")])
+            self.assertEqual(
+                "".join(str(v) for k, v in events if k == "chunk"), "Look. Again!"
+            )
+
+    async def test_ordinary_brackets_keep_streaming(self):
+        async def chunks():
+            yield "See ["
+            yield "the figures]. "
+            yield "[[HIT]] Do the math."
+
+        stream = dialogue(chunks(), True)
+        self.assertEqual(await anext(stream), ("chunk", "See "))
+        self.assertEqual(await anext(stream), ("chunk", "[the figures]. "))
+        self.assertEqual(await anext(stream), ("punchline", 19))
+        self.assertEqual(await anext(stream), ("chunk", "Do the math."))
+        await stream.aclose()
+
+    async def test_no_false_cues(self):
+        for text in [
+            "Look. [[HIT]]",
+            "Look. [[HI",
+            "Look. [[HIT Again!",
+            "Look. [HIT] Again!",
+            "Look [[HIT]] here.",
+            "[[HIT]] One! [[HIT]] Two!",
+            "[[HIT]] One! Two!",
+            "Look [at this].",
+        ]:
+
+            async def chunks():
+                for char in text:
+                    yield char
+
+            events = [item async for item in dialogue(chunks(), True)]
+            self.assertTrue(all(k == "chunk" for k, _ in events))
+            clean = "".join(str(v) for _, v in events)
+            self.assertNotIn("[HI", clean)
+            self.assertIn(text.split()[0].replace("[[HIT]]", ""), clean)

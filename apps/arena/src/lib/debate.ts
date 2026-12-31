@@ -11,6 +11,7 @@ export interface NetworkTurn {
   text: string;
   intent: string;
   complete: boolean;
+  punchlineStart?: number;
 }
 
 const intents = [
@@ -85,6 +86,19 @@ export function debateStream(fighterA: string, fighterB: string) {
         },
       };
     }
+    if (event === "punchline_start") {
+      // Optional presentation cue. Ignore stray, repeated or misaligned metadata.
+      if (
+        current &&
+        completed >= 2 &&
+        current.punchlineStart === undefined &&
+        data.offset === current.text.length &&
+        (!current.text || /\s$/.test(current.text))
+      ) {
+        current = { ...current, punchlineStart: current.text.length };
+      }
+      return;
+    }
     required(!judging);
     if (event === "judge_evaluating") {
       required(!current && completed === intents.length);
@@ -120,6 +134,13 @@ export function debateStream(fighterA: string, fighterB: string) {
         data.text.trim() === current.text.trim(),
     );
     const turn = { ...current, text: data.text, complete: true };
+    if (
+      turn.punchlineStart !== undefined &&
+      (turn.punchlineStart !== data.punchline_start ||
+        !turn.text.slice(turn.punchlineStart).trim())
+    ) {
+      delete turn.punchlineStart;
+    }
     completed++;
     current = undefined;
     return { kind: "turn", turn };

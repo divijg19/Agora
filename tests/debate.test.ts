@@ -29,6 +29,7 @@ test("only one complete and valid verdict can close a six-turn match", () => {
   expect(() => accept("turn_start", opening)).toThrow();
   expect(() => accept("match_result", verdict)).toThrow();
   accept("judge_evaluating", {});
+  expect(accept("punchline_start", { offset: 0 })).toBeUndefined();
   expect(() => accept("judge_evaluating", {})).toThrow();
   for (const field of Object.keys(verdict)) {
     expect(() =>
@@ -64,4 +65,31 @@ test("reject out-of-order and inconsistent events without losing partial text", 
     message: "Busy",
   });
   expect(() => accept("turn_start", { ...opening, speaker_id: "b" })).toThrow();
+});
+
+test("only an aligned cue after the opening pair can mark a reply", () => {
+  const accept = debateStream("a", "b");
+  for (const speaker_id of ["a", "b"]) {
+    accept("turn_start", { ...opening, speaker_id });
+    accept("punchline_start", { offset: 0 });
+    accept("chunk", { text: "Plain." });
+    expect(
+      accept("turn_end", { text: "Plain.", punchline_start: 0 }),
+    ).not.toHaveProperty("turn.punchlineStart");
+  }
+  accept("turn_start", { speaker_id: "a", intent: "counter" });
+  accept("chunk", { text: "🚗. " });
+  accept("punchline_start", { offset: 3 });
+  expect(accept("chunk", { text: "" })).not.toHaveProperty(
+    "turn.punchlineStart",
+  );
+  accept("punchline_start", { offset: 4 });
+  expect(accept("chunk", { text: "No " })).toMatchObject({
+    turn: { punchlineStart: 4 },
+  });
+  accept("punchline_start", { offset: 7 });
+  accept("chunk", { text: "sale." });
+  expect(
+    accept("turn_end", { text: "🚗. No sale.", punchline_start: 4 }),
+  ).toMatchObject({ turn: { punchlineStart: 4 } });
 });

@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import type { FighterDef } from "../../../../../shared/fighter";
 import type { MatchVerdict, NetworkTurn } from "../../hooks/useEngineStream";
+import { ArgumentText } from "../ArgumentText";
 import { getVotePortraitFrame } from "./constants";
 import { Modal } from "./Modal";
 export function VerdictModal({
@@ -293,7 +294,11 @@ export function VerdictModal({
                         <div
                           className={`text-xl leading-relaxed text-gray-200 p-3 md:p-8 bg-gray-900/80 backdrop-blur-sm border-t-4 shadow-2xl ${borderColor}`}
                         >
-                          {turn.text}
+                          <ArgumentText
+                            text={turn.text}
+                            start={turn.punchlineStart}
+                            color={isFighterA ? fighterA.color : fighterB.color}
+                          />
                         </div>
                       </div>
                     </div>
