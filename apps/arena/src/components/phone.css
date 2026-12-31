@@ -124,7 +124,7 @@
   height: 100%;
   mask-image: linear-gradient(black 85%,transparent);
 }
-.portrait img {
+.portrait .idle-sprite {
   position: absolute;
   height: 410%;
   max-width: none;
@@ -132,9 +132,9 @@
   translate: -49% -22%;
   image-rendering: pixelated;
 }
-.portrait img[data-fighter="economist"] { translate: -48% -14%; }
-.portrait img[data-fighter="philosopher"] { translate: -46% -24%; }
-.portrait img[data-fighter="doomer"] { translate: -52% -23%; }
+.portrait .idle-sprite[data-fighter="economist"] { translate: -48% -14%; }
+.portrait .idle-sprite[data-fighter="philosopher"] { translate: -46% -24%; }
+.portrait .idle-sprite[data-fighter="doomer"] { translate: -52% -23%; }
 [data-phone="true"] .duel-topic {
   width: 100%;
   padding: 4px 5px 4px 9px;
