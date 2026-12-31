@@ -71,3 +71,44 @@ export async function checkStage(page) {
   });
   assert.equal(issue, false, "Arena must cover the entire stage");
 }
+
+export async function checkLayout(page) {
+  const issues = await page.evaluate(() => {
+    const errors = [];
+    const rect = (selector) =>
+      document.querySelector(selector).getBoundingClientRect();
+    const launch = rect(".duel-launch button");
+    if (launch.bottom > innerHeight + 1 || launch.top < 0)
+      errors.push("launch clipped");
+    if (innerWidth >= 768 && innerHeight > 500) {
+      const vs = rect(".duel-vs");
+      if (
+        !vs.width ||
+        Math.abs(vs.x + vs.width / 2 - innerWidth / 2) > 1 ||
+        vs.height >
+          parseFloat(
+            getComputedStyle(document.querySelector(".duel-vs")).fontSize,
+          ) +
+            1
+      )
+        errors.push("VS wrapped or off center");
+      const rosters = rect(".duel-rosters");
+      for (const fighter of document.querySelectorAll(".duelist")) {
+        const box = fighter.getBoundingClientRect();
+        if (
+          fighter.dataset.lit !== "true" ||
+          !box.height ||
+          (box.x > rosters.left && box.x < rosters.right)
+        )
+          errors.push("fighter missing or under roster");
+      }
+      if (innerWidth >= 1024 && innerHeight >= 600) {
+        for (const list of document.querySelectorAll(".duel-list"))
+          if (list.scrollHeight > list.clientHeight + 1)
+            errors.push("hidden desktop fighters");
+      }
+    }
+    return errors;
+  });
+  assert.deepEqual(issues, [], JSON.stringify([page.viewportSize(), issues]));
+}
