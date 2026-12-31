@@ -110,13 +110,15 @@ export function CombatScreen({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.35 }}
-      className="w-full mx-auto flex flex-col h-full relative z-10"
+      className="combat w-full mx-auto flex flex-col h-full relative z-10"
+      data-paused={paused}
     >
       <CombatStage
         fighterA={fighterA}
         fighterB={fighterB}
         turn={turn}
         rawText={displayed}
+        paused={paused}
         landed={landed}
         isComplete={isComplete}
         verdict={verdict}
@@ -132,6 +134,7 @@ export function CombatScreen({
             right={f === fighterB}
             active={turn.speaker_id === f.id}
             attack={landed}
+            paused={paused}
             charge={charge}
             defeated={isKO && verdict?.winner_id !== f.id}
             show={!isComplete || (isKO && verdict?.winner_id === f.id)}

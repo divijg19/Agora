@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import type { FighterDef } from "../../../../../shared/fighter";
+import { Callout } from "./Callout";
 import {
   colorsForCharge,
   ORB_FLAME_TONGUES,
@@ -252,6 +253,7 @@ export function FighterHUD({
   right,
   active,
   attack,
+  paused,
   charge,
   defeated,
   show,
@@ -260,6 +262,7 @@ export function FighterHUD({
   right: boolean;
   active: boolean;
   attack: boolean;
+  paused: boolean;
   charge: number;
   defeated: boolean;
   show: boolean;
@@ -301,9 +304,9 @@ export function FighterHUD({
           <ChargeOrb charge={charge} />
           <span
             aria-hidden
-            className="relative bg-black/85 text-white text-xs leading-none tabular-nums"
+            className="momentum-label relative bg-black/85 text-white text-xs leading-none tabular-nums"
           >
-            {charge}%
+            {charge}%{charge === 100 && <Callout word="MAX!" paused={paused} />}
           </span>
         </div>
         <div
