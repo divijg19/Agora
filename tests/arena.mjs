@@ -67,14 +67,26 @@ try {
           });
     if (pathname === "/api/match/start") {
       starts++;
-      return route.fulfill({ headers, json: { match_id: "fixture" } });
+      assert.deepEqual(route.request().postDataJSON(), {
+        topic: "Cars?",
+        fighter_a: "economist",
+        fighter_b: "philosopher",
+      });
+      return route.fulfill({
+        headers,
+        json: { match_id: `fixture-${starts}` },
+      });
     }
-    if (pathname === "/api/stream/fixture") {
+    if (pathname.startsWith("/api/stream/fixture-")) {
       streams++;
       return route.fulfill({
         headers,
         contentType: "text/event-stream",
-        body: stream,
+        body:
+          streams < 3
+            ? stream.slice(0, stream.indexOf("event: turn_end")) +
+              event("match_error", { message: "Provider busy" })
+            : stream,
       });
     }
     return route.abort();
@@ -100,6 +112,16 @@ try {
   assert.equal(starts, 0);
   healthBlocked = false;
   await button("RETRY").click();
+  await button("RETURN TO SETUP").click();
+  await button("ENTER ARENA").click();
+  await button("RETRY MATCHUP").waitFor();
+  healthBlocked = true;
+  await button("RETRY MATCHUP").click();
+  await page.getByText(/Could not reach/).waitFor();
+  await page.getByText(/Argument 1/).waitFor();
+  assert.equal(starts, 2);
+  healthBlocked = false;
+  await button("RETRY MATCHUP").click();
   await page.getByText("Argument 1.", { exact: true }).waitFor();
   await button("Pause debate").click();
   await button(/^RESUME$/i).click();
@@ -115,7 +137,7 @@ try {
   assert.equal(await page.getByText(/^Argument \d\.$/).count(), 6);
   assert.deepEqual(
     { starts, streams, errors },
-    { starts: 1, streams: 1, errors: [] },
+    { starts: 3, streams: 3, errors: [] },
   );
   console.log(
     "Arena: readiness retry, manual/auto playback, vote, six-turn transcript passed",

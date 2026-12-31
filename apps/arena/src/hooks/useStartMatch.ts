@@ -1,0 +1,55 @@
+import { useRef, useState } from "react";
+import type { FighterDef } from "../../../../shared/fighter";
+import { checkEngineHealth, preload, startMatch } from "../lib/api";
+
+export interface Matchup {
+  topic: string;
+  fighterA: FighterDef;
+  fighterB: FighterDef;
+  debateMode: "manual" | "auto";
+}
+
+export function useStartMatch(onStarted: (id: string, setup: Matchup) => void) {
+  const pending = useRef(false);
+  const [loadingStep, setLoadingStep] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  async function start(setup: Matchup) {
+    if (pending.current) return;
+    pending.current = true;
+    const { fighterA, fighterB } = setup;
+    const topic = setup.topic.trim();
+    setError(null);
+    try {
+      setLoadingStep("Checking connection and preparing the stage…");
+      await Promise.all([
+        checkEngineHealth(),
+        preload([
+          fighterA.animations.idle,
+          fighterA.animations.pointing,
+          fighterB.animations.idle,
+          fighterB.animations.pointing,
+          "/arena/Arena_Full.png",
+        ]),
+      ]);
+
+      setLoadingStep("Creating match...");
+      const matchId = await startMatch({
+        topic,
+        fighter_a: fighterA.id,
+        fighter_b: fighterB.id,
+      });
+
+      onStarted(matchId, { ...setup, topic });
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Failed to connect to the Arena Engine.";
+      setError(message);
+
+      pending.current = false;
+      setLoadingStep(null);
+    }
+  }
+  return { start, loadingStep, error };
+}
