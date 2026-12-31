@@ -1,8 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import type { FighterDef } from "../../../../../shared/fighter";
 import type { MatchVerdict, NetworkTurn } from "../../hooks/useEngineStream";
-import { useViewportHeight } from "../../hooks/useViewportHeight";
-import { getCombatGroundYPixels } from "../../lib/spritePositioning";
 import { CombatParallaxBackground } from "../CombatParallaxBackground";
 import { DialogueBox } from "../DialogueBox";
 import { FighterSprite } from "../FighterSprite";
@@ -30,9 +28,6 @@ export function CombatStage({
     isBSpeaking = !isASpeaking;
   const isAttack = currentIntent === "counter" || currentIntent === "rebuttal";
   const speakerName = isASpeaking ? fighterA.name : fighterB.name;
-  const stageFighterPlacementStyle = {
-    transform: `translateY(${getCombatGroundYPixels(useViewportHeight())}px)`,
-  };
   return (
     <>
       {/* --- CAMERA SYSTEM --- */}
@@ -71,7 +66,7 @@ export function CombatStage({
             className="absolute inset-[-10%] w-[120%] h-[120%] -z-10 pointer-events-none"
             style={{
               backgroundImage: 'url("/arena/Arena_Full.png")',
-              backgroundSize: "100%",
+              backgroundSize: "cover",
               backgroundPosition: "center",
             }}
           />
@@ -88,7 +83,7 @@ export function CombatStage({
               isComplete ? "opacity-60 blur-[1px]" : "opacity-100"
             }`}
           >
-            <div style={stageFighterPlacementStyle}>
+            <div className="stage-fighter">
               <FighterSprite
                 fighter={fighterA}
                 isActive={isASpeaking}
@@ -100,29 +95,7 @@ export function CombatStage({
               />
             </div>
 
-            {/* Dialogue for the Left */}
-            {!isComplete && isASpeaking && (
-              <div className="absolute left-[8%] lg:left-[25%] top-36 lg:top-24 z-50 w-[84%] lg:w-[50%]">
-                <DialogueBox
-                  speakerName={fighterA.name}
-                  rawText={rawText}
-                  speakerSide="left"
-                />
-              </div>
-            )}
-
-            {/* Dialogue for the Right */}
-            {!isComplete && isBSpeaking && (
-              <div className="absolute right-[8%] lg:right-[25%] top-36 lg:top-24 z-50 w-[84%] lg:w-[50%]">
-                <DialogueBox
-                  speakerName={fighterB.name}
-                  rawText={rawText}
-                  speakerSide="right"
-                />
-              </div>
-            )}
-
-            <div style={stageFighterPlacementStyle}>
+            <div className="stage-fighter">
               <FighterSprite
                 fighter={fighterB}
                 isActive={isBSpeaking}
@@ -137,23 +110,16 @@ export function CombatStage({
         )}
       </AnimatePresence>
 
-      {/* Top-Down View Dialogue Box */}
-      <AnimatePresence>
-        {activeCamera === "topDown" && !isComplete && (
-          <motion.div
-            initial={{ opacity: 0, y: 50 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 50 }}
-            className="absolute bottom-10 left-1/2 -translate-x-1/2 w-full max-w-4xl z-30"
-          >
-            <DialogueBox
-              speakerName={speakerName}
-              rawText={rawText}
-              speakerSide="left"
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {!isComplete && (
+        <div className="match-dialogue absolute z-30">
+          <DialogueBox
+            key={turn.id}
+            speakerName={speakerName}
+            rawText={rawText}
+            speakerSide={isASpeaking ? "left" : "right"}
+          />
+        </div>
+      )}
     </>
   );
 }

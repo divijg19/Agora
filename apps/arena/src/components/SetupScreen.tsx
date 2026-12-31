@@ -9,6 +9,7 @@ import {
   SETUP_X_OFFSET_IDLE,
   SETUP_X_OFFSET_SELECTED,
 } from "../lib/spritePositioning";
+import { Modal } from "./combat/Modal";
 import { LoadingScreen } from "./LoadingScreen";
 import { ModeToggle } from "./ModeToggle";
 import { SetupParallaxBackground } from "./SetupParallaxBackground";
@@ -107,7 +108,7 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="relative flex flex-col items-center h-dvh overflow-y-auto z-10"
+      className="setup relative flex flex-col items-center h-full overflow-x-hidden overflow-y-auto z-10"
     >
       <SetupParallaxBackground />
 
@@ -158,15 +159,15 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
       </div>
 
       {/* FOREGROUND UI */}
-      <div className="z-20 my-auto py-6 w-full max-w-5xl flex flex-col items-center">
-        <h1 className="text-3xl md:text-7xl text-arena-text mb-8 tracking-widest uppercase font-black italic drop-shadow-[0_5px_0_rgba(0,0,0,1)]">
+      <div className="z-20 my-auto py-4 w-full max-w-5xl flex flex-col items-center">
+        <h1 className="text-center px-14 text-2xl md:text-5xl lg:text-6xl text-arena-text mb-8 tracking-widest uppercase font-black italic drop-shadow-[0_5px_0_rgba(0,0,0,1)]">
           SELECT YOUR DUEL
         </h1>
 
         {/* Terminal Topic Input */}
-        <div className="w-full max-w-3xl mb-12 bg-black/60 p-4 border border-white/10 backdrop-blur-md">
-          <div className="flex justify-between items-center mb-2 px-2">
-            <span className="text-gray-400 font-mono tracking-widest uppercase">
+        <div className="w-full max-w-3xl mb-5 bg-black/60 p-2 border border-white/10 backdrop-blur-md">
+          <div className="flex justify-between items-center mb-1 px-1">
+            <span className="text-sm text-gray-400 font-mono tracking-widest uppercase">
               {">_"} TOPIC OVERRIDE
             </span>
             <button
@@ -183,7 +184,7 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
             onChange={(e) => setTopic(e.target.value)}
             aria-label="Debate topic"
             maxLength={150}
-            className="w-full bg-transparent text-2xl font-sans text-white focus:outline-none px-2 placeholder:text-white/70"
+            className="w-full bg-transparent text-lg md:text-2xl font-sans text-white focus:outline-white px-2 placeholder:text-white/70"
             placeholder="Is remote work destroying human culture?"
           />
         </div>
@@ -192,6 +193,7 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
         <button
           type="button"
           onClick={() => setShowModePanel((s) => !s)}
+          aria-haspopup="dialog"
           aria-label="Open debate mode"
           className="absolute top-2 right-2 z-30 p-2 bg-black/60 rounded-md border border-white/10 hover:bg-white/10"
         >
@@ -199,45 +201,48 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
         </button>
 
         {showModePanel && (
-          <div className="absolute top-16 right-6 z-40 bg-black/70 p-3 rounded-md border border-white/10 shadow-md">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm text-gray-300 uppercase font-mono">
-                Debate Mode
-              </span>
-              <button
-                type="button"
-                onClick={() => setShowModePanel(false)}
-                className="text-gray-400 hover:text-white"
-                aria-label="Close debate mode panel"
-              >
-                ✕
-              </button>
+          <Modal label="Debate mode" onDismiss={() => setShowModePanel(false)}>
+            <div className="bg-gray-900 p-3 rounded-md border border-white/10 shadow-md">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm text-gray-300 uppercase font-mono">
+                  Debate Mode
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowModePanel(false)}
+                  className="text-gray-400 hover:text-white"
+                  aria-label="Close debate mode panel"
+                >
+                  ✕
+                </button>
+              </div>
+              <ModeToggle value={debateMode} onChange={setDebateMode} />
             </div>
-            <ModeToggle value={debateMode} onChange={setDebateMode} />
-          </div>
+          </Modal>
         )}
 
         {/* Horizontal Bar Roster Menus */}
         <div
-          className="flex w-full justify-between gap-2 md:gap-12 px-3 md:px-8"
+          className="flex w-full justify-between gap-4 md:gap-12 px-3 md:px-8"
           id="roster"
         >
           {/* Player 1 List */}
-          <div className="flex flex-col gap-3 w-full">
-            <h2 className="text-2xl text-arena-blue mb-2 tracking-widest font-black uppercase border-b-2 border-arena-blue/30 pb-2 text-right">
+          <div className="flex flex-col gap-2 min-w-0 w-full">
+            <h2 className="text-base md:text-2xl text-arena-blue mb-2 tracking-widest font-black uppercase border-b-2 border-arena-blue/30 pb-2 text-right">
               PLAYER 1
             </h2>
             {roster.map((f) => (
               <button
                 type="button"
                 key={`a-${f.id}`}
+                aria-pressed={fighterA?.id === f.id}
                 onClick={() => setFighterA(f)}
                 onMouseEnter={() => setHoveredA(f)}
                 onMouseLeave={() => setHoveredA(null)}
                 disabled={fighterB?.id === f.id}
-                className={`flex items-center justify-between p-3 border-2 transition-all transform skew-x-[-10deg] ${
+                className={`flex flex-1 items-center justify-between p-1 md:p-3 border-2 transition-all transform skew-x-[-10deg] ${
                   fighterA?.id === f.id
-                    ? "border-arena-blue bg-arena-blue/20 translate-x-4"
+                    ? "border-arena-blue bg-arena-blue/20 md:translate-x-4"
                     : "border-gray-800 bg-black/80 hover:border-gray-400 opacity-70 hover:opacity-100 disabled:opacity-20"
                 }`}
               >
@@ -255,21 +260,22 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
           </div>
 
           {/* Player 2 List */}
-          <div className="flex flex-col gap-3 w-full">
-            <h2 className="text-2xl text-arena-red mb-2 tracking-widest font-black uppercase border-b-2 border-arena-red/30 pb-2 text-left">
+          <div className="flex flex-col gap-2 min-w-0 w-full">
+            <h2 className="text-base md:text-2xl text-arena-red mb-2 tracking-widest font-black uppercase border-b-2 border-arena-red/30 pb-2 text-left">
               PLAYER 2
             </h2>
             {roster.map((f) => (
               <button
                 type="button"
                 key={`b-${f.id}`}
+                aria-pressed={fighterB?.id === f.id}
                 onClick={() => setFighterB(f)}
                 onMouseEnter={() => setHoveredB(f)}
                 onMouseLeave={() => setHoveredB(null)}
                 disabled={fighterA?.id === f.id}
-                className={`flex items-center justify-between p-3 border-2 transition-all transform skew-x-10 ${
+                className={`flex flex-1 items-center justify-between p-1 md:p-3 border-2 transition-all transform skew-x-10 ${
                   fighterB?.id === f.id
-                    ? "border-arena-red bg-arena-red/20 -translate-x-4"
+                    ? "border-arena-red bg-arena-red/20 md:-translate-x-4"
                     : "border-gray-800 bg-black/80 hover:border-gray-400 opacity-70 hover:opacity-100 disabled:opacity-20"
                 }`}
               >
@@ -296,7 +302,7 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
           type="button"
           onClick={handleStart}
           disabled={!canStart}
-          className="mt-8 text-xl sm:text-3xl px-8 py-4 bg-white text-black font-black uppercase tracking-[0.2em] hover:bg-gray-300 transition-colors disabled:opacity-20 disabled:hover:bg-white z-20 shadow-[0_0_40px_rgba(255,255,255,0.2)]"
+          className="mt-5 text-lg sm:text-3xl px-3 sm:px-8 py-4 bg-white text-black font-black uppercase tracking-[0.2em] hover:bg-gray-300 transition-colors disabled:opacity-20 disabled:hover:bg-white z-20 shadow-[0_0_40px_rgba(255,255,255,0.2)]"
         >
           {error ? "RETRY" : "ENTER ARENA"}
         </button>

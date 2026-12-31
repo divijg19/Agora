@@ -52,7 +52,7 @@ export default function Home() {
       <WakeUpPing />
       <Navbar />
 
-      <section className="h-screen flex flex-col items-center justify-center relative overflow-hidden px-4">
+      <section className="min-h-dvh pt-14 pb-8 flex flex-col items-center justify-center relative overflow-hidden px-4">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,60,60,0.1)_0%,transparent_50%)] pointer-events-none" />
 
         <h1 className="mt-16 md:mt-20 text-[10vw] md:text-[9vw] leading-none font-black italic tracking-tighter text-center mix-blend-difference z-10">
@@ -69,7 +69,7 @@ export default function Home() {
 
         <a
           href={urls.arena}
-          className="mt-16 px-12 py-6 border-2 border-white/20 bg-white/5 backdrop-blur-sm hover:bg-white hover:text-black transition-all text-2xl font-bold tracking-[0.2em] uppercase z-10"
+          className="mt-10 px-4 sm:px-12 py-5 text-center border-2 border-white/20 bg-white/5 backdrop-blur-sm hover:bg-white hover:text-black transition-all text-2xl font-bold tracking-[0.2em] uppercase z-10"
         >
           Enter the Arena
         </a>

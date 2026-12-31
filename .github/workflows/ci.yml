@@ -55,7 +55,7 @@ jobs:
       - name: Exercise the production Arena bundle
         if: matrix.app == 'arena'
         run: |
-          bunx playwright install --with-deps chromium --only-shell
+          bunx playwright install --with-deps chromium webkit --only-shell
           bun run test:browser
 
   engine:

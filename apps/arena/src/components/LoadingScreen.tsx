@@ -6,9 +6,9 @@ export function LoadingScreen({
   retry?: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-100 grid place-items-center bg-arena-bg p-6 text-center">
+    <div className="absolute inset-0 z-100 grid items-center overflow-y-auto bg-arena-bg p-6 text-center">
       <div>
-        <p className="text-5xl italic tracking-widest text-arena-text">AGORA</p>
+        <p className="text-4xl italic tracking-widest text-arena-text">AGORA</p>
         <p
           role={retry ? "alert" : "status"}
           className="mt-5 text-xl uppercase tracking-widest"

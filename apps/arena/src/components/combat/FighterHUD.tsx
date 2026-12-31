@@ -22,7 +22,7 @@ function ChargeOrb({ charge }: { charge: number }) {
   const speed = (5.2 - ratio * 1.6) * stage.speedMult;
   return (
     <motion.div
-      className="relative h-7 w-7 overflow-visible"
+      className="relative shrink-0 h-7 w-7 overflow-visible"
       animate={{ scale: pulse ? 1.12 : 1 }}
       transition={{
         type: "spring",
@@ -267,7 +267,7 @@ export function FighterHUD({
   const hp = defeated ? 0 : 100;
   return (
     <div
-      className={`absolute top-6 z-60 w-[40%] max-w-72 pointer-events-none ${right ? "right-4" : "left-4"}`}
+      className={`fighter-hud absolute top-2 z-60 max-w-72 pointer-events-none ${right ? "right-2" : "left-2"}`}
     >
       <div className="w-full h-8 bg-black border-4 border-arena-border p-1 relative shadow-lg overflow-hidden rounded-md">
         {/* Slow catch-up (damage indicator) */}
@@ -289,16 +289,17 @@ export function FighterHUD({
         {/* Glass glare overlay */}
         <div className="absolute top-0 inset-x-0 right-0 h-1/3 bg-white/20 z-10 pointer-events-none" />
       </div>
-      <div dir={right ? "rtl" : "ltr"} className="flex gap-3 items-center pt-1">
+      <div dir={right ? "rtl" : "ltr"} className="flex gap-1 items-center pt-1">
         <ChargeOrb charge={charge} />
         <div
           dir="ltr"
-          className={`flex items-center border-2 bg-black px-2 py-1 text-xs sm:text-base font-black uppercase ${fighter.color.replace("bg-", "border-")} ${right ? "flex-row-reverse" : ""}`}
+          className={`fighter-name flex items-center border-2 bg-black px-1 py-1 text-xs sm:text-base font-black uppercase ${fighter.color.replace("bg-", "border-")} ${right ? "flex-row-reverse" : ""}`}
         >
           <span className={active ? "text-yellow-300" : "text-white/40"}>
             {show ? (right ? "<" : ">").repeat(active && attack ? 2 : 1) : ""}
           </span>
-          {fighter.name}
+          <span className="hidden sm:inline">{fighter.name}</span>
+          <span className="sm:hidden">{fighter.name.replace(/^The /, "")}</span>
         </div>
       </div>
     </div>

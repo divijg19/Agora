@@ -2,10 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import type { FighterDef } from "../../../../shared/fighter";
 import type { MatchVerdict } from "../hooks/useEngineStream";
-import {
-  COMBAT_SPRITE_HEIGHT_PX,
-  getFighterYOffset,
-} from "../lib/spritePositioning";
+import { getFighterYOffset } from "../lib/spritePositioning";
 
 interface FighterSpriteProps {
   fighter: FighterDef;
@@ -116,7 +113,7 @@ export function FighterSprite({
         transition={spriteTransition}
         className="w-auto flex items-end justify-center relative overflow-visible drop-shadow-2xl"
         style={{
-          height: COMBAT_SPRITE_HEIGHT_PX,
+          height: "var(--sprite-height)",
           transformOrigin: "bottom center",
         }}
       >
