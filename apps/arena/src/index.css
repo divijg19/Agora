@@ -244,3 +244,37 @@ button { min-height: 44px; min-width: 44px; touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Only the opponent moves. One animation per continuous hit state. */
+.stage-fighter { --recoil: clamp(-22px, -2vw, -8px); }
+.stage-fighter:last-child { --recoil: clamp(8px, 2vw, 22px); }
+@media (prefers-reduced-motion: no-preference) {
+  .stage-fighter.hit { animation: recoil 400ms ease-out; }
+  .stage-fighter.hit::after {
+    content: "";
+    position: absolute;
+    top: 39%;
+    left: calc(50% - var(--recoil));
+    width: 1em;
+    height: 1em;
+    font-size: clamp(4px, .6vw, 9px);
+    background: white;
+    box-shadow:
+      0 -2em white, 0 2em white, 2em 0 white, -2em 0 white,
+      -2em -2em #ffcf38, 2em -2em #ffcf38, -2em 2em #ffcf38, 2em 2em #ffcf38,
+      -4em -1em #ff6827, 4em 1em #ff6827, -1em 4em #ff6827, 1em -4em #ff6827;
+    opacity: 0;
+    pointer-events: none;
+    animation: pixel-burst 320ms steps(6);
+  }
+}
+@keyframes recoil {
+  0% { filter: brightness(2); }
+  37.5% { transform: translateX(var(--recoil)); filter: brightness(1.55); }
+  100% { transform: translateX(0); filter: brightness(1); }
+}
+@keyframes pixel-burst {
+  0% { opacity: 1; transform: scale(.3); }
+  45% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 0; transform: scale(1.8); }
+}

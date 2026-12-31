@@ -26,19 +26,21 @@ const stream =
     .map((intent, i) => {
       const text = i === 0 ? opening : `Argument ${i + 1}.`;
       const marked = [2, 4, 5].includes(i);
-      const line = " That won't add up!";
+      // A one-sentence closing can land on its very first character.
+      const intro = i === 5 ? "" : `${text} `;
+      const line = i === 5 ? text : "That won't add up!";
+      const start = event("turn_start", {
+        intent,
+        speaker_id: roster[i % 2].id,
+      });
+      if (!marked)
+        return start + event("chunk", { text }) + event("turn_end", { text });
       return (
-        event("turn_start", { intent, speaker_id: roster[i % 2].id }) +
-        event("chunk", { text }) +
-        (marked
-          ? event("chunk", { text: " " }) +
-            event("punchline_start", { offset: text.length + 1 }) +
-            event("chunk", { text: line.trim() }) +
-            event("turn_end", {
-              text: text + line,
-              punchline_start: text.length + 1,
-            })
-          : event("turn_end", { text }))
+        start +
+        (intro ? event("chunk", { text: intro }) : "") +
+        event("punchline_start", { offset: intro.length }) +
+        event("chunk", { text: line }) +
+        event("turn_end", { text: intro + line, punchline_start: intro.length })
       );
     })
     .join("") +
@@ -247,15 +249,52 @@ for (const engineType of [webkit, chromium]) {
         (el) => el.scrollHeight > el.clientHeight && el.clientHeight > 36,
       ),
     );
+    if (engineType === chromium)
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.evaluate(() => {
+      window.hits = [];
+      window.recoils = 0;
+      window.bursts = 0;
+      document.addEventListener("animationstart", (event) => {
+        if (event.animationName === "pixel-burst") window.bursts++;
+        if (event.animationName === "recoil") window.recoils++;
+      });
+      new MutationObserver((records) => {
+        for (const { target } of records) {
+          if (target.matches(".stage-fighter.hit")) {
+            window.hits.push([
+              document.querySelector(".match-topic p")?.textContent,
+              document.querySelector(".match-dialogue mark")?.textContent?.[0],
+              target.querySelector("img")?.alt,
+            ]);
+          }
+        }
+      }).observe(document.querySelector("main"), {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["class"],
+      });
+    });
     await button("NEXT").click();
     await page.getByText("TURN 2", { exact: true }).waitFor();
+    await button("NEXT").click();
+    await page.locator(".match-dialogue mark").waitFor();
     await button("Pause debate").focus();
     await button("Pause debate").click();
     await button("Auto").click();
     await button(/^RESUME$/i).click();
-    await page.locator(".match-dialogue mark").waitFor();
     await page.getByText("TURN 6", { exact: true }).waitFor();
     await page.getByText(/cast your vote/i).waitFor();
+    assert.deepEqual(await page.evaluate(() => window.hits), [
+      ["TURN 3", "T", "The Philosopher idle"],
+      ["TURN 5", "T", "The Philosopher idle"],
+      ["TURN 6", "A", "The Economist idle"],
+    ]);
+    const effects = engineType === chromium ? 3 : 0;
+    assert.deepEqual(
+      await page.evaluate(() => [window.recoils, window.bursts]),
+      [effects, effects],
+    );
     await layouts("vote", "dialog button");
     await button(/economist/i).click();
     assert.equal(
