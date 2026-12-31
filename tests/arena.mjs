@@ -64,8 +64,17 @@ const stream =
   });
 
 async function checkCombat(page) {
+  await checkStage(page);
   const errors = await page.evaluate(() => {
     const problems = [];
+    const board = document
+      .querySelector(".combat .arena-board")
+      .getBoundingClientRect();
+    const ground = board.top + 0.76 * board.height;
+    for (const anchor of document.querySelectorAll(".fighter-anchor")) {
+      if (Math.abs(anchor.getBoundingClientRect().top - ground) > 2)
+        problems.push("floating fighter");
+    }
     const nodes = [
       ...document.querySelectorAll(
         ".match-dialogue,.fighter-hud,.match-topic,.callout-slot .arcade-word,main button",
@@ -284,6 +293,8 @@ for (const engineType of [webkit, chromium]) {
     await layouts("error", "button");
     healthBlocked = false;
     await button("RETRY MATCHUP").click();
+    await page.locator(".combat .arena-board[data-ready]").waitFor();
+    const scene = await page.locator(".combat .arena-board").elementHandle();
     await page.getByText(opening, { exact: true }).waitFor();
     for (const [width, height] of [...sizes, [768, 501], [1023, 700]]) {
       await page.setViewportSize({ width, height });
@@ -343,7 +354,8 @@ for (const engineType of [webkit, chromium]) {
             window.hits.push([
               document.querySelector(".match-topic p")?.textContent,
               document.querySelector(".match-dialogue mark")?.textContent?.[0],
-              target.querySelector("img")?.alt,
+              target.querySelector("img")?.alt ??
+                target.querySelector("canvas")?.getAttribute("aria-label"),
               Array.from(
                 document.querySelectorAll("meter"),
                 (node) => node.value,
@@ -364,6 +376,7 @@ for (const engineType of [webkit, chromium]) {
     assert.deepEqual(await meters(), [10, 0]);
     await button("NEXT").click();
     await page.getByText("TURN 2", { exact: true }).waitFor();
+    assert.equal(await page.locator(".combat").getAttribute("data-pan"), "2");
     await button("NEXT").click();
     await page.locator(".match-dialogue mark").waitFor();
     await page.getByText("COUNTER!", { exact: true }).waitFor();
@@ -385,6 +398,8 @@ for (const engineType of [webkit, chromium]) {
     await button(/^RESUME$/i).click();
     await page.getByText("TURN 6", { exact: true }).waitFor();
     await page.getByText(/cast your vote/i).waitFor();
+    assert.equal(await scene.evaluate((node) => node.isConnected), true);
+    assert.equal(await page.locator(".combat").getAttribute("data-pan"), null);
     assert.deepEqual(await page.evaluate(() => window.hits), [
       ["TURN 3", "T", "The Philosopher idle", [45, 10]],
       ["TURN 5", "T", "The Philosopher idle", [90, 20]],

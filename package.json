@@ -1,6 +1,6 @@
 {
   "name": "agora-monorepo",
-  "version": "0.10.8",
+  "version": "0.10.9",
   "private": true,
   "workspaces": [
     "apps/*"

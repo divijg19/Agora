@@ -242,7 +242,8 @@ button { min-height: 44px; min-width: 44px; touch-action: manipulation; }
   .match-topic, .match-topic h1 { font-size: .875rem; line-height: 1.3; }
   .fighter-name { font-size: clamp(11px, 1.7vw, 14px); line-height: 1.05; }
   .match-topic { top: 12px; }
-  .stage-fighter { width: 22%; top: calc(100% - var(--sprite-height) - var(--controls) + var(--sprite-height) * .23); }
+  :root { --stage-top: calc(100% - var(--sprite-height) - var(--controls) + var(--sprite-height) * .23); }
+  .stage-fighter { width: 22%; }
   .fighter-hud { width: 30%; }
   .match-topic { width: 32%; }
 }
