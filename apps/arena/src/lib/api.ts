@@ -79,14 +79,21 @@ export async function fetchRoster(): Promise<FighterDef[]> {
   return json.roster;
 }
 
-export async function preload(sources: string[]) {
-  await Promise.all(
+export function preload(sources: string[]) {
+  return Promise.all(
     [...new Set(sources)].map(async (src) => {
       const image = new Image();
       image.src = src;
-      const timeout = setTimeout(() => image.removeAttribute("src"), 30000);
+      let timeout: ReturnType<typeof setTimeout> | undefined;
+      const deadline = new Promise<never>((_, reject) => {
+        timeout = setTimeout(() => {
+          image.removeAttribute("src");
+          reject(new Error("Arena artwork timed out."));
+        }, 30000);
+      });
       try {
-        await image.decode();
+        await Promise.race([image.decode(), deadline]);
+        return image;
       } catch {
         throw new Error("Arena artwork failed to load.");
       } finally {

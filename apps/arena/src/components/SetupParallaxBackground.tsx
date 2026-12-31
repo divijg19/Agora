@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { preload } from "../lib/api";
 import "./scenery.css";
 
 // All measurements refer to the original 2560 × 1080 composition. Keep
@@ -11,15 +12,8 @@ const layers = [
 const width = 2560;
 const bleed = 96;
 
-export async function loadScenery() {
-  return Promise.all(
-    layers.map(async ({ file }) => {
-      const image = new Image();
-      image.src = `/arena/${file}.png`;
-      await image.decode();
-      return image;
-    }),
-  );
+export function loadScenery() {
+  return preload(layers.map(({ file }) => `/arena/${file}.png`));
 }
 
 function paint(

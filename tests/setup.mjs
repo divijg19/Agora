@@ -313,3 +313,90 @@ export async function checkMotion(page) {
     0,
   );
 }
+
+export async function checkRecovery(browser, arena, engine, roster) {
+  const page = await browser.newPage({
+    reducedMotion: "reduce",
+    viewport: { width: 360, height: 640 },
+  });
+  let broken = false;
+  let starts = 0;
+  const stalled = new Set(["/arena/Sky.png", "/arena/Arena_Full.png"]);
+  const hanging = [];
+  const release = async () => {
+    stalled.clear();
+    for (const route of hanging.splice(0)) await route.abort();
+  };
+  const headers = { "Access-Control-Allow-Origin": arena };
+  await page.clock.install();
+  await page.route("**/*", (route) => {
+    const { origin, pathname } = new URL(route.request().url());
+    if (stalled.has(pathname)) {
+      hanging.push(route);
+      return;
+    }
+    if (broken && pathname === "/arena/Sky.png")
+      return route.fulfill({ contentType: "image/png", body: "invalid image" });
+    if (origin === arena)
+      return route.fulfill({
+        path: `apps/arena/dist${pathname === "/" ? "/index.html" : pathname}`,
+      });
+    if (origin !== engine) return route.abort();
+    if (pathname === "/api/match/roster")
+      return route.fulfill({ headers, json: { roster } });
+    if (pathname === "/")
+      return route.fulfill({ headers, json: { system: "agora_engine" } });
+    if (pathname === "/api/match/start") starts++;
+    return route.abort();
+  });
+  const retry = page.getByRole("button", { name: "RETRY" });
+  try {
+    const sky = page.waitForRequest("**/Sky.png");
+    await page.goto(arena, { waitUntil: "domcontentloaded" });
+    await sky;
+    const full = page.waitForRequest("**/Arena_Full.png");
+    await page.clock.fastForward(31000);
+    await full;
+    await page.clock.fastForward(31000);
+    await retry.waitFor();
+    await release();
+    broken = true;
+    await retry.click();
+    await page.locator(".arena-board").waitFor();
+    assert.equal(
+      await page.locator(".arena-board").getAttribute("data-ready"),
+      null,
+    );
+    assert.match(
+      await page
+        .locator(".arena-board")
+        .evaluate((el) => getComputedStyle(el).backgroundImage),
+      /Arena_Full/,
+    );
+    const choices = page.locator(".duel-choice");
+    await choices.first().click();
+    await choices.nth(1).click();
+    await page.getByRole("textbox").fill("Preserve the setup");
+    stalled.add(roster[0].animations.pointing);
+    const pointing = page.waitForRequest("**/Economist_Pointing.gif");
+    await page.getByRole("button", { name: "ENTER ARENA" }).click();
+    await pointing;
+    await page.clock.fastForward(31000);
+    await retry.waitFor();
+    assert.equal(starts, 0);
+    assert.equal(
+      await page.getByRole("textbox").inputValue(),
+      "Preserve the setup",
+    );
+    assert.deepEqual(
+      await page.locator(".duel-identity").allTextContents(),
+      roster.slice(0, 2).map((f) => f.name),
+    );
+    await release();
+    broken = false;
+    await page.reload();
+    await page.locator(".arena-board[data-ready]").waitFor();
+  } finally {
+    await page.close();
+  }
+}
