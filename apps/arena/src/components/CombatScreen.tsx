@@ -28,7 +28,11 @@ export function CombatScreen({
   onUpdateDebateMode,
   onRestart,
 }: CombatScreenProps) {
-  const { turns, error, verdict, judging } = useEngineStream(matchId);
+  const { turns, error, verdict, judging } = useEngineStream(
+    matchId,
+    fighterA.id,
+    fighterB.id,
+  );
   const [intro, setIntro] = useState(true);
   const reveal = useCallback(() => setIntro(false), []);
   const [paused, setPaused] = useState(false);

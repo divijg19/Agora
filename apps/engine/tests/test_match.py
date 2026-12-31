@@ -93,6 +93,19 @@ class MatchTests(unittest.TestCase):
             ["turn_start", "chunk", "chunk", "turn_end"] * 6
             + ["judge_evaluating", "match_result"],
         )
+        payloads = [
+            json.loads(line[6:])
+            for line in result.text.splitlines()
+            if line.startswith("data: ")
+        ]
+        self.assertEqual(
+            [p["speaker_id"] for p in payloads if "speaker_id" in p],
+            [MATCH["fighter_a"], MATCH["fighter_b"]] * 3,
+        )
+        self.assertEqual(
+            [p["intent"] for p in payloads if "intent" in p],
+            ["opening", "opening", "counter", "rebuttal", "closing", "closing"],
+        )
         self.assertEqual(result.text.count("A point."), 6)
         self.assertEqual(self.client.get(path).status_code, 404)
         self.judge.assert_awaited_once()

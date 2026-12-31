@@ -1,22 +1,19 @@
 import { useEffect, useState } from "react";
 import { engine } from "../lib/api";
 
-export interface MatchVerdict {
-  winner_id: string;
-  fighter_a_critique: string;
-  fighter_b_critique: string;
-  punchline_reasoning: string;
-}
+import {
+  debateStream,
+  type MatchVerdict,
+  type NetworkTurn,
+} from "../lib/debate";
 
-export interface NetworkTurn {
-  id: string;
-  speaker_id: string;
-  text: string;
-  intent: string;
-  complete: boolean;
-}
+export type { MatchVerdict, NetworkTurn } from "../lib/debate";
 
-export function useEngineStream(matchId: string) {
+export function useEngineStream(
+  matchId: string,
+  fighterA: string,
+  fighterB: string,
+) {
   const [turns, setTurns] = useState<NetworkTurn[]>([]);
   const [verdict, setVerdict] = useState<MatchVerdict | null>(null);
   const [error, setError] = useState("");
@@ -25,13 +22,16 @@ export function useEngineStream(matchId: string) {
   useEffect(() => {
     let source: EventSource;
     let timer: ReturnType<typeof setTimeout>;
-    let current: NetworkTurn | undefined;
-    let count = 0;
+    const accept = debateStream(fighterA, fighterB);
+    let closed = false;
+    let started = false;
     function close() {
+      closed = true;
       clearTimeout(timer);
       source?.close();
     }
     function fail(message: string) {
+      if (closed) return;
       close();
       setError(message);
     }
@@ -45,7 +45,7 @@ export function useEngineStream(matchId: string) {
       watch();
       source.onerror = () =>
         fail(
-          count
+          started
             ? "The debate stream was interrupted."
             : "Could not open the debate stream.",
         );
@@ -58,41 +58,20 @@ export function useEngineStream(matchId: string) {
         "match_error",
       ]) {
         source.addEventListener(event, (e) => {
+          if (closed) return;
           watch();
           try {
-            const data = JSON.parse((e as MessageEvent).data);
-            if (event === "match_error")
-              return fail(data.message || "Match failed.");
-            if (event === "match_result") {
-              if (!data.winner_id || !count || !current?.complete)
-                throw new Error();
+            const update = accept(event, JSON.parse((e as MessageEvent).data));
+            if (!update) return;
+            if (update.kind === "error") return fail(update.message);
+            if (update.kind === "judging") return setJudging(true);
+            if (update.kind === "result") {
               close();
-              setVerdict(data);
+              setVerdict(update.verdict);
               return;
             }
-            if (event === "judge_evaluating") return setJudging(true);
-            if (event === "turn_start") {
-              if (!data.speaker_id || (current && !current.complete))
-                throw new Error();
-              current = {
-                id: `turn-${++count}`,
-                speaker_id: data.speaker_id,
-                intent: data.intent,
-                text: "",
-                complete: false,
-              };
-              return;
-            }
-            if (!current || current.complete || typeof data.text !== "string")
-              throw new Error();
-            const complete = event === "turn_end";
-            const turn: NetworkTurn = {
-              ...current,
-              complete,
-              text: complete ? data.text : current.text + data.text,
-            };
-            if (complete && !turn.text.trim()) throw new Error();
-            current = turn;
+            started = true;
+            const { turn } = update;
             setTurns((prev) => [
               ...(prev.at(-1)?.id === turn.id ? prev.slice(0, -1) : prev),
               turn,
@@ -107,6 +86,6 @@ export function useEngineStream(matchId: string) {
       clearTimeout(open);
       close();
     };
-  }, [matchId]);
+  }, [matchId, fighterA, fighterB]);
   return { turns, verdict, error, judging };
 }
