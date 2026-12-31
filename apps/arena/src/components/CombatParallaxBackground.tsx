@@ -3,13 +3,11 @@ import { motion } from "framer-motion";
 interface CombatParallaxBackgroundProps {
   isASpeaking?: boolean;
   isBSpeaking?: boolean;
-  isAttack?: boolean;
 }
 
 export function CombatParallaxBackground({
   isASpeaking = false,
   isBSpeaking = false,
-  isAttack = false,
 }: CombatParallaxBackgroundProps) {
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10 bg-gray-950">
@@ -25,15 +23,6 @@ export function CombatParallaxBackground({
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}
-      />
-
-      {/* Aggressive Pulse Overlay (Only active during attacks) */}
-      <motion.div
-        animate={{ opacity: isAttack ? [0, 0.8, 0] : 0 }}
-        transition={
-          isAttack ? { duration: 0.3, ease: "easeOut" } : { duration: 0 }
-        }
-        className="absolute inset-0 bg-arena-red/30 mix-blend-overlay"
       />
     </div>
   );

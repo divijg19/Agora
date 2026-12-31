@@ -9,6 +9,7 @@ export function CombatStage({
   fighterB,
   turn,
   rawText,
+  landed,
   isComplete,
   verdict,
   userVote,
@@ -18,15 +19,14 @@ export function CombatStage({
   fighterB: FighterDef;
   turn: NetworkTurn;
   rawText: string;
+  landed: boolean;
   isComplete: boolean;
   verdict: MatchVerdict | null;
   userVote: string | null;
   activeCamera: string;
 }) {
-  const currentIntent = turn.intent,
-    isASpeaking = turn.speaker_id === fighterA.id,
-    isBSpeaking = !isASpeaking;
-  const isAttack = currentIntent === "counter" || currentIntent === "rebuttal";
+  const isASpeaking = turn.speaker_id === fighterA.id;
+  const isBSpeaking = !isASpeaking;
   const speakerName = isASpeaking ? fighterA.name : fighterB.name;
   return (
     <>
@@ -43,7 +43,6 @@ export function CombatStage({
             <CombatParallaxBackground
               isASpeaking={isASpeaking}
               isBSpeaking={isBSpeaking}
-              isAttack={isAttack}
             />
           </motion.div>
         ) : (
@@ -72,44 +71,29 @@ export function CombatStage({
           />
         )}
       </AnimatePresence>
-      {/* 2. MOVED DOWN: The Stage (Fighters) */}
-      <AnimatePresence>
-        {activeCamera === "profile" && (
-          <motion.div
-            initial={{ opacity: 0, y: 50 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 50 }}
-            className={`flex items-start justify-between w-full h-full relative transition-all duration-300 ${
-              isComplete ? "opacity-60 blur-[1px]" : "opacity-100"
-            }`}
-          >
-            <div className="stage-fighter">
+      {/* Keep fighters mounted when the background camera changes. */}
+      <div
+        className={`flex items-start justify-between w-full h-full relative ${isComplete ? "opacity-60 blur-[1px]" : ""}`}
+      >
+        {[fighterA, fighterB].map((fighter) => {
+          const active = turn.speaker_id === fighter.id;
+          return (
+            <div
+              key={fighter.id}
+              className={`stage-fighter ${landed && !active ? "hit" : ""}`}
+            >
               <FighterSprite
-                fighter={fighterA}
-                isActive={isASpeaking}
-                facing="right"
-                currentIntent={currentIntent}
-                isBeingAttacked={isBSpeaking && isAttack}
+                fighter={fighter}
+                isActive={active}
+                facing={fighter === fighterA ? "right" : "left"}
+                pointing={active && landed}
                 verdict={verdict}
                 userVote={userVote}
               />
             </div>
-
-            <div className="stage-fighter">
-              <FighterSprite
-                fighter={fighterB}
-                isActive={isBSpeaking}
-                facing="left"
-                currentIntent={currentIntent}
-                isBeingAttacked={isASpeaking && isAttack}
-                verdict={verdict}
-                userVote={userVote}
-              />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
+          );
+        })}
+      </div>
       {!isComplete && (
         <div className="match-dialogue absolute z-30">
           <DialogueBox

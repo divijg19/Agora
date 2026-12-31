@@ -99,7 +99,8 @@ export function CombatScreen({
     );
   const isComplete = (judging || !!verdict) && caughtUp;
   const isKO = !!userVote;
-  const isAttack = turn.intent === "counter" || turn.intent === "rebuttal";
+  const landed =
+    turn.punchlineStart !== undefined && displayed.length > turn.punchlineStart;
   const topDown =
     !isComplete &&
     (turn.intent === "closing" || turn.intent === "rebuttal") &&
@@ -107,24 +108,8 @@ export function CombatScreen({
   return (
     <motion.div
       initial={{ opacity: 0 }}
-      animate={
-        isKO
-          ? {
-              x: [-15, 15, -10, 10, -5, 5, 0],
-              y: [-5, 5, -5, 5, 0],
-              opacity: 1,
-            }
-          : isAttack
-            ? { x: [-5, 5, -5, 5, 0], y: [-2, 2, -2, 2, 0], opacity: 1 }
-            : { x: 0, y: 0, opacity: 1 }
-      }
-      transition={
-        isKO
-          ? { duration: 0.8, ease: "easeOut" }
-          : isAttack
-            ? { duration: 0.4 }
-            : { duration: 0.5 }
-      }
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.35 }}
       className="w-full mx-auto flex flex-col h-full relative z-10"
     >
       <CombatStage
@@ -132,6 +117,7 @@ export function CombatScreen({
         fighterB={fighterB}
         turn={turn}
         rawText={displayed}
+        landed={landed}
         isComplete={isComplete}
         verdict={verdict}
         userVote={userVote}
@@ -158,7 +144,7 @@ export function CombatScreen({
             fighter={f}
             right={f === fighterB}
             active={turn.speaker_id === f.id}
-            attack={isAttack}
+            attack={landed}
             charge={isKO ? 0 : Math.min(charge, 100)}
             defeated={isKO && verdict?.winner_id !== f.id}
             show={!isComplete || (isKO && verdict?.winner_id === f.id)}
