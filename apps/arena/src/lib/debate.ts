@@ -1,0 +1,127 @@
+export interface MatchVerdict {
+  winner_id: string;
+  fighter_a_critique: string;
+  fighter_b_critique: string;
+  punchline_reasoning: string;
+}
+
+export interface NetworkTurn {
+  id: string;
+  speaker_id: string;
+  text: string;
+  intent: string;
+  complete: boolean;
+}
+
+const intents = [
+  "opening",
+  "opening",
+  "counter",
+  "rebuttal",
+  "closing",
+  "closing",
+];
+
+type Update =
+  | { kind: "turn"; turn: NetworkTurn }
+  | { kind: "judging" }
+  | { kind: "result"; verdict: MatchVerdict }
+  | { kind: "error"; message: string }
+  | undefined;
+
+function required(value: unknown): asserts value {
+  if (!value) throw new Error("Invalid debate event");
+}
+
+function nonempty(value: unknown): value is string {
+  return typeof value === "string" && !!value.trim();
+}
+
+// One parser per EventSource. Only committed turns advance the sequence.
+export function debateStream(fighterA: string, fighterB: string) {
+  const fighters = [fighterA, fighterB];
+  let completed = 0;
+  let current: NetworkTurn | undefined;
+  let judging = false;
+  let closed = false;
+  return (event: string, payload: unknown): Update => {
+    required(
+      !closed &&
+        payload &&
+        typeof payload === "object" &&
+        !Array.isArray(payload),
+    );
+    const data = payload as Record<string, unknown>;
+    if (event === "match_error") {
+      closed = true;
+      return {
+        kind: "error",
+        message: nonempty(data.message) ? data.message : "Match failed.",
+      };
+    }
+    if (event === "match_result") {
+      const {
+        winner_id,
+        fighter_a_critique,
+        fighter_b_critique,
+        punchline_reasoning,
+      } = data;
+      required(
+        judging &&
+          nonempty(winner_id) &&
+          fighters.includes(winner_id) &&
+          nonempty(fighter_a_critique) &&
+          nonempty(fighter_b_critique) &&
+          nonempty(punchline_reasoning),
+      );
+      closed = true;
+      return {
+        kind: "result",
+        verdict: {
+          winner_id,
+          fighter_a_critique,
+          fighter_b_critique,
+          punchline_reasoning,
+        },
+      };
+    }
+    required(!judging);
+    if (event === "judge_evaluating") {
+      required(!current && completed === intents.length);
+      judging = true;
+      return { kind: "judging" };
+    }
+    if (event === "turn_start") {
+      const speaker = fighters[completed % 2];
+      const intent = intents[completed];
+      required(
+        !current &&
+          intent &&
+          data.speaker_id === speaker &&
+          data.intent === intent,
+      );
+      current = {
+        id: `turn-${completed + 1}`,
+        speaker_id: speaker,
+        intent,
+        text: "",
+        complete: false,
+      };
+      return;
+    }
+    required(current && typeof data.text === "string");
+    if (event === "chunk") {
+      current = { ...current, text: current.text + data.text };
+      return { kind: "turn", turn: current };
+    }
+    required(
+      event === "turn_end" &&
+        nonempty(data.text) &&
+        data.text.trim() === current.text.trim(),
+    );
+    const turn = { ...current, text: data.text, complete: true };
+    completed++;
+    current = undefined;
+    return { kind: "turn", turn };
+  };
+}
