@@ -290,7 +290,22 @@ export function FighterHUD({
         <div className="absolute top-0 inset-x-0 right-0 h-1/3 bg-white/20 z-10 pointer-events-none" />
       </div>
       <div dir={right ? "rtl" : "ltr"} className="flex gap-1 items-center pt-1">
-        <ChargeOrb charge={charge} />
+        <div className="relative shrink-0 flex flex-col items-center" dir="ltr">
+          <meter
+            className="sr-only"
+            aria-label={`${fighter.name} momentum`}
+            value={charge}
+            min={0}
+            max={100}
+          />
+          <ChargeOrb charge={charge} />
+          <span
+            aria-hidden
+            className="relative bg-black/85 text-white text-xs leading-none tabular-nums"
+          >
+            {charge}%
+          </span>
+        </div>
         <div
           dir="ltr"
           className={`fighter-name flex items-center border-2 bg-black px-1 py-1 text-xs sm:text-base font-black uppercase ${fighter.color.replace("bg-", "border-")} ${right ? "flex-row-reverse" : ""}`}
