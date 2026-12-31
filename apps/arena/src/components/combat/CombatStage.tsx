@@ -4,12 +4,14 @@ import type { MatchVerdict, NetworkTurn } from "../../hooks/useEngineStream";
 import { CombatParallaxBackground } from "../CombatParallaxBackground";
 import { DialogueBox } from "../DialogueBox";
 import { FighterSprite } from "../FighterSprite";
+import { Callout } from "./Callout";
 export function CombatStage({
   fighterA,
   fighterB,
   turn,
   rawText,
   landed,
+  paused,
   isComplete,
   verdict,
   userVote,
@@ -20,6 +22,7 @@ export function CombatStage({
   turn: NetworkTurn;
   rawText: string;
   landed: boolean;
+  paused: boolean;
   isComplete: boolean;
   verdict: MatchVerdict | null;
   userVote: string | null;
@@ -27,6 +30,13 @@ export function CombatStage({
 }) {
   const isASpeaking = turn.speaker_id === fighterA.id;
   const isBSpeaking = !isASpeaking;
+  const turnWord =
+    turn.intent === "counter"
+      ? "COUNTER!"
+      : turn.intent === "rebuttal"
+        ? "OBJECTION!"
+        : null;
+  const impact = turn.intent === "closing" ? "POW!" : "BAM!";
   const speakerName = isASpeaking ? fighterA.name : fighterB.name;
   return (
     <>
@@ -77,11 +87,17 @@ export function CombatStage({
       >
         {[fighterA, fighterB].map((fighter) => {
           const active = turn.speaker_id === fighter.id;
+          const word = active ? turnWord : landed ? impact : null;
           return (
             <div
               key={fighter.id}
               className={`stage-fighter ${landed && !active ? "hit" : ""}`}
             >
+              <div className="callout-slot">
+                {!isComplete && word && (
+                  <Callout key={turn.id} word={word} paused={paused} />
+                )}
+              </div>
               <FighterSprite
                 fighter={fighter}
                 isActive={active}

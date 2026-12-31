@@ -62,9 +62,45 @@ const stream =
     punchline_reasoning: "The philosopher addressed both sides.",
   });
 
+async function checkCombat(page) {
+  const errors = await page.evaluate(() => {
+    const problems = [];
+    const nodes = [
+      ...document.querySelectorAll(
+        ".match-dialogue,.fighter-hud,.match-topic,.callout-slot .arcade-word,main button",
+      ),
+    ];
+    for (const [index, node] of nodes.entries()) {
+      const a = node.getBoundingClientRect();
+      if (
+        a.left < -1 ||
+        a.top < -1 ||
+        a.right > innerWidth + 1 ||
+        a.bottom > innerHeight + 1
+      )
+        problems.push(node.className);
+      for (const other of nodes.slice(index + 1)) {
+        const b = other.getBoundingClientRect();
+        if (
+          a.left < b.right &&
+          a.right > b.left &&
+          a.top < b.bottom &&
+          a.bottom > b.top
+        )
+          problems.push([node.className, other.className]);
+      }
+    }
+    if (document.querySelector(".dialogue-text").clientHeight < 24)
+      problems.push("collapsed argument");
+    return problems;
+  });
+  assert.deepEqual(errors, [], JSON.stringify([page.viewportSize(), errors]));
+}
+
 const topic = `Why ${"very-long-topic".repeat(9)}?`;
 const sizes = [
   [280, 568],
+  [320, 480],
   [320, 568],
   [360, 640],
   [375, 667],
@@ -247,6 +283,16 @@ for (const engineType of [webkit, chromium]) {
     healthBlocked = false;
     await button("RETRY MATCHUP").click();
     await page.getByText(opening, { exact: true }).waitFor();
+    for (const [width, height] of [...sizes, [768, 501], [1023, 700]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = "125%";
+      });
+      await checkCombat(page);
+    }
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "";
+    });
     await button("Pause debate").focus();
     await button("Pause debate").click();
     await layouts("pause", "dialog button");
@@ -272,6 +318,16 @@ for (const engineType of [webkit, chromium]) {
     if (engineType === chromium)
       await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.evaluate(() => {
+      window.words = [];
+      new MutationObserver((records) => {
+        for (const record of records)
+          for (const node of record.addedNodes)
+            if (node.nodeType === 1 && node.matches(".arcade-word"))
+              window.words.push(node.textContent);
+      }).observe(document.querySelector("main"), {
+        childList: true,
+        subtree: true,
+      });
       window.hits = [];
       window.recoils = 0;
       window.bursts = 0;
@@ -308,6 +364,19 @@ for (const engineType of [webkit, chromium]) {
     await page.getByText("TURN 2", { exact: true }).waitFor();
     await button("NEXT").click();
     await page.locator(".match-dialogue mark").waitFor();
+    await page.getByText("COUNTER!", { exact: true }).waitFor();
+    await page.getByText("BAM!", { exact: true }).waitFor();
+    await checkCombat(page);
+    for (const [width, height] of [...sizes, [768, 501], [1023, 700]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = "125%";
+      });
+      await checkCombat(page);
+    }
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "";
+    });
     await button("Pause debate").focus();
     await button("Pause debate").click();
     await button("Auto").click();
@@ -318,6 +387,14 @@ for (const engineType of [webkit, chromium]) {
       ["TURN 3", "T", "The Philosopher idle", [45, 10]],
       ["TURN 5", "T", "The Philosopher idle", [90, 20]],
       ["TURN 6", "A", "The Economist idle", [100, 55]],
+    ]);
+    assert.deepEqual(await page.evaluate(() => window.words), [
+      "COUNTER!",
+      "BAM!",
+      "OBJECTION!",
+      "POW!",
+      "MAX!",
+      "POW!",
     ]);
     const effects = engineType === chromium ? 3 : 0;
     assert.deepEqual(
