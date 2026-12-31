@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium, webkit } from "playwright";
-import { checkArtwork, checkStage, setupSizes } from "./setup.mjs";
+import { checkArtwork, checkLayout, checkStage, setupSizes } from "./setup.mjs";
 
 const { arena, engine } = JSON.parse(
   await readFile("apps/engine/origins.json", "utf8"),
@@ -146,7 +146,10 @@ for (const engineType of [webkit, chromium]) {
           },
           width === 320 || width === 667,
         );
-        if (view === "setup") await checkStage(page);
+        if (view === "setup") {
+          await checkStage(page);
+          await checkLayout(page);
+        }
         const issues = await page.evaluate((selector) => {
           const errors = [];
           const nodes = document.querySelectorAll(selector);
@@ -197,6 +200,7 @@ for (const engineType of [webkit, chromium]) {
     offline = false;
     await button("RETRY").click();
     await checkArtwork(page);
+    assert.equal(await page.locator('.duelist[data-lit="false"]').count(), 2);
     await button(/economist/i)
       .first()
       .click();

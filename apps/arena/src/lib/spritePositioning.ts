@@ -1,12 +1,8 @@
 /**
  * Sprite Positioning Constants
- * Centralized values for setup silhouettes, transitions, and combat sprites
+ * Centralized values for transitions and combat sprites
  */
 
-// Setup Screen Silhouette Values
-export const SETUP_HEIGHT_VH = 80;
-export const SETUP_X_OFFSET_SELECTED = 250; // magnitude (left: -250, right: +250)
-export const SETUP_X_OFFSET_IDLE = 50; // magnitude (left: -50, right: +50)
 export const FIGHTER_ECONOMIST_Y_OFFSET_PERCENT = 4;
 
 // Sprite Transition Bridge Values
