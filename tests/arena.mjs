@@ -6,6 +6,7 @@ import {
   checkLayout,
   checkMotion,
   checkPhone,
+  checkRecovery,
   checkStage,
   setupSizes,
   watchReveal,
@@ -240,6 +241,7 @@ for (const engineType of [webkit, chromium]) {
       }
       await page.setViewportSize({ width: 360, height: 640 });
     }
+    await checkRecovery(browser, arena, engine, roster);
     await page.goto(arena);
     await button("RETRY").waitFor();
     await layouts("loading", "button");
