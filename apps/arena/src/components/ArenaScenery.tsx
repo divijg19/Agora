@@ -77,11 +77,7 @@ function paint(
   return true;
 }
 
-export function SetupParallaxBackground({
-  images,
-}: {
-  images: HTMLImageElement[];
-}) {
+export function ArenaScenery({ images }: { images: HTMLImageElement[] }) {
   const board = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const root = board.current;

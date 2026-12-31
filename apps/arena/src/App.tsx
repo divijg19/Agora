@@ -24,6 +24,7 @@ function App() {
             key={matchId}
             matchId={matchId}
             topic={matchConfig.topic}
+            stage={matchConfig.stage}
             fighterA={matchConfig.fighterA}
             fighterB={matchConfig.fighterB}
             debateMode={matchConfig.debateMode}

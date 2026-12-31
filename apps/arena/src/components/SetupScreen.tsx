@@ -11,14 +11,11 @@ import {
 import type { FighterDef } from "../../../../shared/fighter";
 import { type Matchup, useStartMatch } from "../hooks/useStartMatch";
 import { fetchRoster, preload } from "../lib/api";
+import { ArenaScenery, loadScenery } from "./ArenaScenery";
 import { Modal } from "./combat/Modal";
 import { DuelStage, PhoneStage, type Player } from "./DuelStage";
 import { LoadingScreen } from "./LoadingScreen";
 import { ModeToggle } from "./ModeToggle";
-import {
-  loadScenery,
-  SetupParallaxBackground,
-} from "./SetupParallaxBackground";
 
 const phoneLayout = window.matchMedia(
   "(max-width: 767px), (max-width: 1024px) and (max-height: 500px)",
@@ -199,7 +196,24 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
   const handleStart = async () => {
     if (!canStart || !fighterA || !fighterB) return;
 
-    await start({ topic, fighterA, fighterB, debateMode });
+    const origins = Array.from(
+      stage.current?.querySelectorAll(".duelist") ?? [],
+      (node) => {
+        const { x, y, height } = node.getBoundingClientRect();
+        return {
+          x: x / window.innerWidth,
+          y: y / window.innerHeight,
+          height: height / window.innerHeight,
+        };
+      },
+    );
+    await start({
+      topic,
+      fighterA,
+      fighterB,
+      debateMode,
+      stage: { images: scenery, origins },
+    });
   };
 
   return (
@@ -211,7 +225,7 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
       data-keyboard={phone && !!keyboard}
       style={phone && keyboard ? keyboard : undefined}
     >
-      <SetupParallaxBackground images={scenery} />
+      <ArenaScenery images={scenery} />
       <header className="duel-header">
         <h1>Select your duel</h1>
         <button

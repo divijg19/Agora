@@ -1,6 +1,7 @@
 import { Check, LockKeyhole } from "lucide-react";
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import type { FighterDef } from "../../../../shared/fighter";
+import { SpriteImage } from "./SpriteImage";
 
 export type Player = 1 | 2;
 type Players = Record<Player, FighterDef | null>;
@@ -9,41 +10,6 @@ interface StageProps {
   roster: FighterDef[];
   players: Players;
   choose: (side: Player, fighter: FighterDef) => void;
-}
-
-const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-function subscribeMotion(update: () => void) {
-  reduced.addEventListener("change", update);
-  return () => reduced.removeEventListener("change", update);
-}
-
-// CSS cannot pause an animated GIF. Use its first frame for a still pose.
-function Idle({ fighter }: { fighter: FighterDef }) {
-  const still = useSyncExternalStore(subscribeMotion, () => reduced.matches);
-  const ref = useRef<HTMLCanvasElement>(null);
-  const src = fighter.animations.idle;
-  useLayoutEffect(() => {
-    const canvas = ref.current;
-    if (!still || !canvas) return;
-    const image = new Image();
-    image.onload = () => {
-      canvas.width = image.naturalWidth / 2;
-      canvas.height = image.naturalHeight / 2;
-      canvas
-        .getContext("2d")
-        ?.drawImage(image, 0, 0, canvas.width, canvas.height);
-    };
-    image.src = src;
-    return () => {
-      image.onload = null;
-    };
-  }, [still, src]);
-  const props = { className: "idle-sprite", "data-fighter": fighter.id };
-  return still ? (
-    <canvas ref={ref} aria-hidden {...props} />
-  ) : (
-    <img alt="" draggable={false} src={src} {...props} />
-  );
 }
 
 function Preview({
@@ -57,7 +23,7 @@ function Preview({
 }) {
   return (
     <div aria-hidden="true" className="duelist" data-side={side} data-lit={lit}>
-      <Idle fighter={fighter} />
+      <SpriteImage fighter={fighter} />
     </div>
   );
 }
@@ -231,7 +197,7 @@ export function PhoneStage({
                 onClick={() => choose(active, fighter)}
               >
                 <span className="portrait">
-                  <Idle fighter={fighter} />
+                  <SpriteImage fighter={fighter} />
                 </span>
                 <span>{fighter.name}</span>
                 {owner && (

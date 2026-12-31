@@ -32,8 +32,8 @@
 
 @media (prefers-reduced-motion: no-preference) {
   /* A camera looking left moves the scenery to the right. */
-  .setup[data-pan="1"], .setup:has(.duel-rosters[data-preview="1"]) { --look: 1; }
-  .setup[data-pan="2"], .setup:has(.duel-rosters[data-preview="2"]) { --look: -1; }
+  :is(.setup,.combat)[data-pan="1"], .setup:has(.duel-rosters[data-preview="1"]) { --look: 1; }
+  :is(.setup,.combat)[data-pan="2"], .setup:has(.duel-rosters[data-preview="2"]) { --look: -1; }
   .arena-board [data-layer="sky"] { --depth: .5vw; }
   .arena-board [data-layer="crowd"] { --depth: 1.25vw; }
   .arena-board [data-layer="floor"] { --depth: 2.5vw; }
@@ -42,3 +42,68 @@
     transition: transform 340ms cubic-bezier(.22,.68,.32,1);
   }
 }
+
+/* Match the arena platform to the same painted baseline as the sprites.
+   Extra vertical bleed accommodates both ultrawide and tall crops. */
+.combat .arena-scenery { position: absolute; }
+.combat .arena-board {
+  top: calc(var(--stage-top) + var(--sprite-height) * .76);
+  translate: -50% -76%;
+  width: max(100cqw, 320cqh);
+}
+.combat[data-pan] .arena-board canvas { transition-duration: 560ms; }
+.combat .arena-scenery::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#03041677, transparent 52%, #02021433);
+}
+.versus-intro {
+  position: absolute;
+  inset: 15% 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  align-items: center;
+  text-align: center;
+  gap: 1.5vw;
+  font: italic 900 clamp(12px, 3.3vw, 44px)/1.1 var(--font-sans);
+  color: white;
+  text-shadow: 0 3px #090917;
+  background: linear-gradient(90deg,#0d3363ec,#090919f2,#631a2fec);
+  border-block: 2px solid #ffcf53;
+  padding: .35em 1vw;
+  animation: duel-intro 1550ms both;
+}
+.versus-intro b {
+  font-size: 1.85em;
+  color: #ffcf53;
+  letter-spacing: -.06em;
+  white-space: nowrap;
+}
+@keyframes duel-intro {
+  0%, 100% { opacity: 0; }
+  20%, 78% { opacity: 1; }
+}
+.fighter-anchor {
+  position: absolute;
+  top: 76%;
+  height: 100%;
+  width: 0;
+  transform-origin: top left;
+}
+.fighter-pose { height: 100%; transform-origin: top left; }
+.fighter-pose :is(img, canvas) {
+  max-width: none;
+  width: auto;
+  height: 100%;
+  image-rendering: pixelated;
+  translate: -50% -76%;
+}
+.fighter-pose .idle-sprite[data-fighter="economist"] { translate: -49% -72.6%; }
+.fighter-pose .idle-sprite[data-fighter="philosopher"] { translate: -48% -76.5%; }
+.fighter-pose .idle-sprite[data-fighter="doomer"] { translate: -52% -76%; }
+/* The pointing assets have a wider transparent frame and different feet. */
+.fighter-pose .pointing-sprite[data-fighter="economist"] { translate: -48% -73.5%; }
+.fighter-pose .pointing-sprite[data-fighter="philosopher"] { translate: -48.5% -71%; }
+.fighter-pose .pointing-sprite[data-fighter="doomer"] { translate: -47.5% -83%; }
+.fighter-pose .pointing-sprite[data-fighter="technologist"] { translate: -45.5% -74%; }

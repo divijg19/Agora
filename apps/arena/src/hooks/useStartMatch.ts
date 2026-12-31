@@ -2,7 +2,12 @@ import { useRef, useState } from "react";
 import type { FighterDef } from "../../../../shared/fighter";
 import { checkEngineHealth, preload, startMatch } from "../lib/api";
 
+export interface StageLayout {
+  images: HTMLImageElement[];
+  origins: { x: number; y: number; height: number }[];
+}
 export interface Matchup {
+  stage: StageLayout;
   topic: string;
   fighterA: FighterDef;
   fighterB: FighterDef;
@@ -28,7 +33,7 @@ export function useStartMatch(onStarted: (id: string, setup: Matchup) => void) {
           fighterA.animations.pointing,
           fighterB.animations.idle,
           fighterB.animations.pointing,
-          "/arena/Arena_Full.png",
+          ...(setup.stage.images.length ? [] : ["/arena/Arena_Full.png"]),
         ]),
       ]);
 
