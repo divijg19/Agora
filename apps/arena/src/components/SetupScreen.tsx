@@ -12,7 +12,10 @@ import {
 import { Modal } from "./combat/Modal";
 import { LoadingScreen } from "./LoadingScreen";
 import { ModeToggle } from "./ModeToggle";
-import { SetupParallaxBackground } from "./SetupParallaxBackground";
+import {
+  loadScenery,
+  SetupParallaxBackground,
+} from "./SetupParallaxBackground";
 
 interface SetupScreenProps {
   initial: Matchup | null;
@@ -21,6 +24,7 @@ interface SetupScreenProps {
 
 export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
   const { start, loadingStep, error } = useStartMatch(onMatchStarted);
+  const [scenery, setScenery] = useState<HTMLImageElement[]>([]);
   const [roster, setRoster] = useState<FighterDef[]>([]);
   const [rosterError, setRosterError] = useState<string | null>(null);
   const [topic, setTopic] = useState(initial?.topic ?? "");
@@ -49,12 +53,16 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
     if (rosterError) return;
     let active = true;
     async function load() {
-      const [fighters] = await Promise.all([
+      const [fighters, images] = await Promise.all([
         fetchRoster(),
-        preload(["/arena/Sky.png", "/arena/Backdrop.png", "/arena/Arena.png"]),
+        loadScenery().catch(async () => {
+          await preload(["/arena/Arena_Full.png"]);
+          return [];
+        }),
       ]);
       await preload(fighters.map((f) => f.animations.idle));
       if (active) {
+        setScenery(images);
         setRoster(fighters);
         setFighterA((prev) => fighters.find((f) => f.id === prev?.id) ?? null);
         setFighterB((prev) => fighters.find((f) => f.id === prev?.id) ?? null);
@@ -110,7 +118,7 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
       exit={{ opacity: 0 }}
       className="setup relative flex flex-col items-center h-full overflow-x-hidden overflow-y-auto z-10"
     >
-      <SetupParallaxBackground />
+      <SetupParallaxBackground images={scenery} />
 
       {/* GIANT SILHOUETTES (Background Layer) */}
       {/* Player 1 Silhouette (Left) */}

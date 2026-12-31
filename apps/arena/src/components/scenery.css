@@ -1,0 +1,31 @@
+.arena-scenery {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+  container-type: size;
+  background: #19172a;
+}
+
+.arena-board {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: max(100cqw, 237.037037cqh);
+  aspect-ratio: 2560 / 1080;
+}
+
+.arena-board:not([data-ready]) {
+  background: url("/arena/Arena_Full.png") center / cover;
+}
+
+.arena-board canvas {
+  position: absolute;
+  visibility: hidden;
+}
+
+.arena-board[data-ready] canvas {
+  visibility: visible;
+}
