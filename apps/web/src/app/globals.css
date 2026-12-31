@@ -19,6 +19,7 @@
 
 @layer base {
   body {
+    overflow-wrap: anywhere;
     background-color: var(--color-agora-bg);
     color: var(--color-agora-text);
     font-family: var(--font-sans);

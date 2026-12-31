@@ -1,27 +1,30 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 
 const { arena, engine } = JSON.parse(
   await readFile("apps/engine/origins.json", "utf8"),
 );
-const roster = ["Economist", "Philosopher"].map((name) => ({
-  name: `The ${name}`,
-  id: name.toLowerCase(),
-  color: "bg-blue-600",
-  animations: {
-    idle: `/sprites/${name}/${name}_Idle.gif`,
-    pointing: `/sprites/${name}/${name}_Pointing.gif`,
-  },
-}));
+const roster = ["Economist", "Philosopher", "Doomer", "Technologist"].map(
+  (name) => ({
+    name: `The ${name}`,
+    id: name.toLowerCase(),
+    color: "bg-blue-600",
+    animations: {
+      idle: `/sprites/${name}/${name}_Idle.gif`,
+      pointing: `/sprites/${name}/${name}_Pointing.gif`,
+    },
+  }),
+);
 function event(name, data) {
   return `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
 }
 // Deliver the verdict immediately to catch playback racing past buffered text.
+const opening = `Argument 1. ${"A long argument with multiple points. ".repeat(7).trim()}`;
 const stream =
   ["opening", "opening", "counter", "rebuttal", "closing", "closing"]
     .map((intent, i) => {
-      const text = `Argument ${i + 1}.`;
+      const text = i === 0 ? opening : `Argument ${i + 1}.`;
       return (
         event("turn_start", { intent, speaker_id: roster[i % 2].id }) +
         event("chunk", { text }) +
@@ -37,111 +40,229 @@ const stream =
     punchline_reasoning: "Evidence wins.",
   });
 
-const browser = await chromium.launch();
-try {
-  const page = await browser.newPage({ reducedMotion: "reduce" });
-  const errors = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  let offline = true,
-    healthBlocked = true,
-    starts = 0,
-    streams = 0;
-  await page.route("**/*", (route) => {
-    const { origin, pathname } = new URL(route.request().url());
-    if (origin === arena)
-      return route.fulfill({
-        path: `apps/arena/dist${pathname === "/" ? "/index.html" : pathname}`,
-      });
-    if (origin !== engine) return route.abort();
-    const headers = { "Access-Control-Allow-Origin": arena };
-    if (pathname === "/api/match/roster")
-      return offline
-        ? route.abort()
-        : route.fulfill({ headers, json: { roster } });
-    if (pathname === "/")
-      return healthBlocked
-        ? route.abort()
-        : route.fulfill({
-            headers,
-            json: { system: "agora_engine", status: "ok" },
-          });
-    if (pathname === "/api/match/start") {
-      starts++;
-      assert.deepEqual(route.request().postDataJSON(), {
-        topic: "Cars?",
-        fighter_a: "economist",
-        fighter_b: "philosopher",
-      });
-      return route.fulfill({
-        headers,
-        json: { match_id: `fixture-${starts}` },
-      });
+const topic = `Why ${"very-long-topic".repeat(9)}?`;
+const sizes = [
+  [280, 568],
+  [320, 568],
+  [360, 640],
+  [375, 667],
+  [390, 844],
+  [412, 915],
+  [568, 320],
+  [667, 375],
+  [844, 390],
+  [768, 1024],
+  [820, 1180],
+  [1024, 600],
+  [1280, 720],
+  [1366, 768],
+  [1440, 900],
+  [1920, 1080],
+];
+for (const engineType of [webkit, chromium]) {
+  const browser = await engineType.launch();
+  try {
+    const page = await browser.newPage({
+      reducedMotion: "reduce",
+      hasTouch: engineType === webkit,
+      isMobile: engineType === webkit,
+      viewport: { width: 320, height: 568 },
+    });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    let offline = true,
+      healthBlocked = true,
+      starts = 0,
+      streams = 0;
+    await page.route("**/*", (route) => {
+      const { origin, pathname } = new URL(route.request().url());
+      if (origin === arena)
+        return route.fulfill({
+          path: `apps/arena/dist${pathname === "/" ? "/index.html" : pathname}`,
+        });
+      if (origin !== engine) return route.abort();
+      const headers = { "Access-Control-Allow-Origin": arena };
+      if (pathname === "/api/match/roster")
+        return offline
+          ? route.abort()
+          : route.fulfill({ headers, json: { roster } });
+      if (pathname === "/")
+        return healthBlocked
+          ? route.abort()
+          : route.fulfill({
+              headers,
+              json: { system: "agora_engine", status: "ok" },
+            });
+      if (pathname === "/api/match/start") {
+        starts++;
+        assert.deepEqual(route.request().postDataJSON(), {
+          topic: topic,
+          fighter_a: "economist",
+          fighter_b: "philosopher",
+        });
+        return route.fulfill({
+          headers,
+          json: { match_id: `fixture-${starts}` },
+        });
+      }
+      if (pathname.startsWith("/api/stream/fixture-")) {
+        streams++;
+        return route.fulfill({
+          headers,
+          contentType: "text/event-stream",
+          body:
+            streams < 3
+              ? stream.slice(0, stream.indexOf("event: turn_end")) +
+                event("match_error", { message: "Provider busy" })
+              : stream,
+        });
+      }
+      return route.abort();
+    });
+    const button = (name) => page.getByRole("button", { name });
+    async function layouts(view, selector) {
+      console.log(engineType.name(), view);
+      for (const [width, height] of sizes) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate(
+          (large) => {
+            document.documentElement.style.fontSize = large ? "125%" : "";
+          },
+          width === 320 || width === 667,
+        );
+        const issues = await page.evaluate((selector) => {
+          const errors = [];
+          const nodes = document.querySelectorAll(selector);
+          if (!nodes.length) errors.push("missing controls");
+          for (const node of nodes) {
+            const box = node.getBoundingClientRect();
+            if (
+              box.left < -1 ||
+              box.right > innerWidth + 1 ||
+              !box.width ||
+              !box.height
+            )
+              errors.push([node.outerHTML.slice(0, 85), box.toJSON()]);
+            if (node.closest("dialog, .setup, [role=alert]")) {
+              node.scrollIntoView({ block: "nearest" });
+            }
+            const r = node.getBoundingClientRect();
+            if (
+              node.matches("button,input,.match-dialogue,.stage-fighter") &&
+              (r.top < -1 || r.bottom > innerHeight + 1)
+            )
+              errors.push([node.textContent, r.toJSON()]);
+            if (node.matches("button") && r.height < 43)
+              errors.push(`touch target ${node.textContent}`);
+          }
+          if (
+            document.documentElement.scrollWidth > innerWidth ||
+            document.documentElement.scrollHeight > innerHeight
+          )
+            errors.push("page overflow");
+          return errors;
+        }, selector);
+        assert.deepEqual(
+          issues,
+          [],
+          [engineType.name(), view, width, height, JSON.stringify(issues)].join(
+            " ",
+          ),
+        );
+        if (process.env.ARENA_SHOTS && [280, 390, 568, 1280].includes(width))
+          await page.screenshot({ path: `/tmp/${view}${width}.png` });
+      }
+      await page.setViewportSize({ width: 360, height: 640 });
     }
-    if (pathname.startsWith("/api/stream/fixture-")) {
-      streams++;
-      return route.fulfill({
-        headers,
-        contentType: "text/event-stream",
-        body:
-          streams < 3
-            ? stream.slice(0, stream.indexOf("event: turn_end")) +
-              event("match_error", { message: "Provider busy" })
-            : stream,
-      });
-    }
-    return route.abort();
-  });
-  const button = (name) => page.getByRole("button", { name });
-  await page.goto(arena);
-  await button("RETRY").waitFor();
-  offline = false;
-  await button("RETRY").click();
-  await button(/economist/i)
-    .first()
-    .click();
-  await button(/philosopher/i)
-    .last()
-    .click();
-  await page.getByRole("textbox").fill("Cars?");
-  await button("ENTER ARENA").click();
-  await page
-    .getByText(
-      "Could not reach the arena engine. Check your connection or browser extensions, then retry.",
-    )
-    .waitFor();
-  assert.equal(starts, 0);
-  healthBlocked = false;
-  await button("RETRY").click();
-  await button("RETURN TO SETUP").click();
-  await button("ENTER ARENA").click();
-  await button("RETRY MATCHUP").waitFor();
-  healthBlocked = true;
-  await button("RETRY MATCHUP").click();
-  await page.getByText(/Could not reach/).waitFor();
-  await page.getByText(/Argument 1/).waitFor();
-  assert.equal(starts, 2);
-  healthBlocked = false;
-  await button("RETRY MATCHUP").click();
-  await page.getByText("Argument 1.", { exact: true }).waitFor();
-  await button("Pause debate").click();
-  await button(/^RESUME$/i).click();
-  await button("NEXT").click();
-  await page.getByText("TURN 2", { exact: true }).waitFor();
-  await button("Pause debate").click();
-  await button("Auto").click();
-  await button(/^RESUME$/i).click();
-  await page.getByText("Argument 6.", { exact: true }).waitFor();
-  await page.getByText(/cast your vote/i).waitFor();
-  await button(/economist/i).click();
-  await button(/review debate/i).click();
-  assert.equal(await page.getByText(/^Argument \d\.$/).count(), 6);
-  assert.deepEqual(
-    { starts, streams, errors },
-    { starts: 3, streams: 3, errors: [] },
-  );
-  console.log(
-    "Arena: readiness retry, manual/auto playback, vote, six-turn transcript passed",
-  );
-} finally {
-  await browser.close();
+    await page.goto(arena);
+    await button("RETRY").waitFor();
+    await layouts("loading", "button");
+    offline = false;
+    await button("RETRY").click();
+    await button(/economist/i)
+      .first()
+      .click();
+    await button(/philosopher/i)
+      .last()
+      .click();
+    await page.getByRole("textbox").fill(topic);
+    await layouts("setup", "button,input");
+    await button("Open debate mode").click();
+    await layouts("settings", "dialog button");
+    await button("Auto").click();
+    assert.equal(await button("Auto").getAttribute("aria-pressed"), "true");
+    await button("Manual").click();
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    await button("ENTER ARENA").click();
+    await page
+      .getByText(
+        "Could not reach the arena engine. Check your connection or browser extensions, then retry.",
+      )
+      .waitFor();
+    assert.equal(starts, 0);
+    healthBlocked = false;
+    await button("RETRY").click();
+    await button("RETURN TO SETUP").click();
+    await button("ENTER ARENA").click();
+    await button("RETRY MATCHUP").waitFor();
+    healthBlocked = true;
+    await button("RETRY MATCHUP").click();
+    await page.getByText(/Could not reach/).waitFor();
+    await page.getByText(/Argument 1/).waitFor();
+    assert.equal(starts, 2);
+    await layouts("error", "button");
+    healthBlocked = false;
+    await button("RETRY MATCHUP").click();
+    await page.getByText(opening, { exact: true }).waitFor();
+    await button("Pause debate").focus();
+    await button("Pause debate").click();
+    await layouts("pause", "dialog button");
+    await page.keyboard.press("Escape");
+    await button("NEXT").waitFor();
+    assert.equal(
+      await button("Pause debate").evaluate(
+        (el) => el === document.activeElement,
+      ),
+      true,
+    );
+    await layouts(
+      "combat",
+      "button,.match-dialogue,.stage-fighter,.fighter-hud",
+    );
+    await page.setViewportSize({ width: 568, height: 320 });
+    const argument = page.getByRole("region", { name: "Argument" });
+    assert.ok(
+      await argument.evaluate(
+        (el) => el.scrollHeight > el.clientHeight && el.clientHeight > 36,
+      ),
+    );
+    await button("NEXT").click();
+    await page.getByText("TURN 2", { exact: true }).waitFor();
+    await button("Pause debate").focus();
+    await button("Pause debate").click();
+    await button("Auto").click();
+    await button(/^RESUME$/i).click();
+    await page.getByText("Argument 6.", { exact: true }).waitFor();
+    await page.getByText(/cast your vote/i).waitFor();
+    await layouts("vote", "dialog button");
+    await button(/economist/i).click();
+    assert.equal(
+      await page.locator(".verdict-panel > div").evaluate((el) => el.scrollTop),
+      0,
+    );
+    await layouts("verdict", "dialog button");
+    await button(/review debate/i).click();
+    await layouts("transcript", "dialog button,dialog h2");
+    assert.equal(await page.getByText(/^Argument \d\./).count(), 6);
+    assert.deepEqual(
+      { starts, streams, errors },
+      { starts: 3, streams: 3, errors: [] },
+    );
+    console.log(
+      "Arena: readiness retry, manual/auto playback, vote, six-turn transcript passed",
+    );
+  } finally {
+    await browser.close();
+  }
 }

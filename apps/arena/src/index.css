@@ -36,7 +36,7 @@
 	top: 0;
 	left: 0;
 	width: 100vw;
-	height: 100vh;
+	height: 100dvh;
 	background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
 	background-size: 100% 4px;
 	pointer-events: none;
@@ -50,7 +50,7 @@
 	top: 0;
 	left: 0;
 	width: 100vw;
-	height: 100vh;
+	height: 100dvh;
 	background: radial-gradient(
 		circle,
 		rgba(0, 0, 0, 0) 50%,
@@ -167,4 +167,79 @@
 		transform: translateY(-2%) scaleY(1) scaleX(0.99);
 		opacity: 0.72;
 	}
+}
+
+/* Keep the stage and the transition bridge on the same ground line. */
+:root {
+  --sprite-height: min(23vw, 46dvh, 320px);
+  --stage-top: min(calc(100% - var(--sprite-height)), calc(86% - var(--sprite-height) * .8));
+  --safe-x: max(env(safe-area-inset-left), env(safe-area-inset-right));
+  --safe-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+}
+main {
+  margin: env(safe-area-inset-top) var(--safe-x) env(safe-area-inset-bottom);
+  height: var(--safe-height);
+}
+button { min-height: 44px; min-width: 44px; touch-action: manipulation; }
+:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.setup button[aria-pressed="true"] { opacity: 1; background: #101628e6; }
+@media (max-width: 767px) {
+  .setup > div:first-child { filter: brightness(.55); }
+  .setup #roster { background: #040812aa; padding-block: 10px; }
+  .setup #roster button, .setup #roster button > div { transform: none; }
+  .setup #roster button span { font-size: clamp(12px, 4vw, 1rem); line-height: 1.2; }
+  .fighter-name { padding-inline: 2px; }
+}
+.stage-fighter {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  top: var(--stage-top);
+  width: 24%;
+  height: var(--sprite-height);
+}
+.fighter-hud { width: 30%; }
+.match-topic { top: 12px; width: 33%; }
+.match-dialogue { inset: 16% 25% 68px; }
+.arena-modal {
+  max-width: calc(100% - 2 * var(--safe-x) - 16px);
+  max-height: calc(var(--safe-height) - 16px);
+  overscroll-behavior: contain;
+}
+.arena-modal:has(.transcript, .verdict-panel) { width: 100%; }
+.verdict-panel, .transcript { height: calc(var(--safe-height) - 24px); }
+.transcript-header { max-height: 34%; overflow-y: auto; flex: none; }
+@media (max-width: 767px), (max-height: 500px) {
+  .arena-modal h2 { font-size: 1.35rem; letter-spacing: .06em; }
+  .arena-modal h3, .arena-modal button { font-size: 1rem; letter-spacing: .05em; }
+  .arena-modal p { font-size: 1rem; }
+  .transcript { display: block; overflow-y: auto; }
+  .transcript-header { max-height: none; }
+  .fighter-name { font-size: clamp(11px, 3vw, 14px); line-height: 1.05; }
+  .fighter-hud > :first-child { height: 14px; padding: 0; }
+  .match-topic, .match-topic h1 { font-size: .875rem; line-height: 1.3; }
+  .speaker-label { font-size: .875rem; line-height: 1.2; letter-spacing: .04em; }
+  .dialogue-text { font-size: 1rem; line-height: 1.4; }
+  .match-dialogue svg { display: none; }
+}
+@media (max-width: 1023px) and (min-height: 501px) {
+  :root {
+    --sprite-height: min(42vw, 30dvh, 288px);
+    --stage-top: calc(100% - var(--sprite-height) - 64px);
+  }
+  .stage-fighter { width: 50%; }
+  .fighter-hud { width: 46%; }
+  .match-topic { top: 78px; width: 90%; }
+  .match-dialogue { inset: 140px 4% calc(var(--sprite-height) + 72px); }
+  .match-dialogue svg { display: none; }
+}
+@media (max-height: 500px) {
+  .match-dialogue { inset: 72px 22% 60px; }
+  .stage-fighter { width: 22%; }
+  .fighter-hud { width: 31%; }
+  .match-topic { width: 32%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

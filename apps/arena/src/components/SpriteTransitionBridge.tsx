@@ -2,8 +2,6 @@ import { motion } from "framer-motion";
 import type { FighterDef } from "../../../../shared/fighter";
 import { useViewportHeight } from "../hooks/useViewportHeight.ts";
 import {
-  COMBAT_SPRITE_HEIGHT_PX,
-  getCombatGroundYPixels,
   getTransitionStartYPixels,
   TRANSITION_DURATION_MS,
   TRANSITION_INITIAL_SCALE,
@@ -24,9 +22,9 @@ export function SpriteTransitionBridge({
 }: SpriteTransitionBridgeProps) {
   // Animate from setup silhouette (large, bottom-aligned) to combat stage (medium, centered)
   // Setup: h-[80vh] positioned at bottom corners
-  // Combat: shared sprite height and translate-y-[35vh]
+  // End at the same responsive position as the combat stage.
   const viewportHeight = useViewportHeight();
-  const combatYPixels = getCombatGroundYPixels(viewportHeight);
+
   const transitionDuration = TRANSITION_DURATION_MS / 1000;
   const bridgeStartY = getTransitionStartYPixels(viewportHeight);
 
@@ -82,7 +80,7 @@ export function SpriteTransitionBridge({
         }}
         animate={{
           x: 0,
-          y: combatYPixels,
+          y: 0,
           scale: 1,
           opacity: 1,
         }}
@@ -92,14 +90,14 @@ export function SpriteTransitionBridge({
           damping: 16,
           mass: 1.1,
         }}
-        className="relative z-10 flex flex-col items-center justify-end"
+        className="stage-fighter relative z-10 flex flex-col items-center justify-end"
       >
         <img
           src={fighterA.animations.idle}
           alt={`${fighterA.name} transition`}
           className="w-auto max-w-none object-contain object-bottom pixelated"
           style={{
-            height: COMBAT_SPRITE_HEIGHT_PX,
+            height: "var(--sprite-height)",
             imageRendering: "pixelated",
           }}
         />
@@ -116,7 +114,7 @@ export function SpriteTransitionBridge({
         }}
         animate={{
           x: 0,
-          y: combatYPixels,
+          y: 0,
           scale: 1,
           opacity: 1,
           scaleX: -1,
@@ -127,14 +125,14 @@ export function SpriteTransitionBridge({
           damping: 16,
           mass: 1.1,
         }}
-        className="relative z-10 flex flex-col items-center justify-end"
+        className="stage-fighter relative z-10 flex flex-col items-center justify-end"
       >
         <img
           src={fighterB.animations.idle}
           alt={`${fighterB.name} transition`}
           className="w-auto max-w-none object-contain object-bottom pixelated"
           style={{
-            height: COMBAT_SPRITE_HEIGHT_PX,
+            height: "var(--sprite-height)",
             imageRendering: "pixelated",
           }}
         />

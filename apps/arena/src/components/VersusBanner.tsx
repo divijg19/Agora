@@ -102,7 +102,7 @@ export function VersusBanner({
       transition={{ duration: 0.35, ease: "easeOut" }}
       aria-hidden
     >
-      <div className="flex items-center gap-6 text-center text-white drop-shadow-lg select-none">
+      <div className="flex flex-col sm:flex-row items-center gap-2 md:gap-6 text-center text-white drop-shadow-lg select-none">
         <div className={leftTextClass} style={{ opacity: 0.95 }}>
           {leftName}
         </div>

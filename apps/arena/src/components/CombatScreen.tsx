@@ -51,7 +51,7 @@ export function CombatScreen({
   );
   if (error)
     return (
-      <div role="alert" className="h-dvh p-8 overflow-y-auto text-center">
+      <div role="alert" className="h-full p-4 overflow-y-auto text-center">
         <h1 className="text-3xl text-arena-red">{retry.error ?? error}</h1>
         <p className="my-3">
           {topic} · {fighterA.name} vs {fighterB.name}
@@ -118,7 +118,7 @@ export function CombatScreen({
             ? { duration: 0.4 }
             : { duration: 0.5 }
       }
-      className="w-full mx-auto p-4 flex flex-col h-[95vh] relative z-10"
+      className="w-full mx-auto flex flex-col h-full relative z-10"
     >
       <CombatStage
         fighterA={fighterA}
@@ -158,7 +158,7 @@ export function CombatScreen({
           />
         );
       })}
-      <div className="absolute top-24 lg:top-4 left-1/2 -translate-x-1/2 text-center w-[90%] lg:max-w-[30%] z-30">
+      <div className="match-topic absolute left-1/2 -translate-x-1/2 text-center z-30">
         <h1 title={topic} className="text-xl uppercase truncate">
           {topic}
         </h1>
