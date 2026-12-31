@@ -46,10 +46,11 @@ const stream =
     .join("") +
   event("judge_evaluating", {}) +
   event("match_result", {
-    winner_id: "economist",
-    fighter_a_critique: "Clear",
-    fighter_b_critique: "Abstract",
-    punchline_reasoning: "Evidence wins.",
+    // Deliberately award the verdict to the fighter with less momentum.
+    winner_id: "philosopher",
+    fighter_a_critique: "Missing context",
+    fighter_b_critique: "Clear",
+    punchline_reasoning: "The philosopher addressed both sides.",
   });
 
 const topic = `Why ${"very-long-topic".repeat(9)}?`;
@@ -266,6 +267,10 @@ for (const engineType of [webkit, chromium]) {
               document.querySelector(".match-topic p")?.textContent,
               document.querySelector(".match-dialogue mark")?.textContent?.[0],
               target.querySelector("img")?.alt,
+              Array.from(
+                document.querySelectorAll("meter"),
+                (node) => node.value,
+              ),
             ]);
           }
         }
@@ -275,6 +280,11 @@ for (const engineType of [webkit, chromium]) {
         attributeFilter: ["class"],
       });
     });
+    const meters = () =>
+      page
+        .locator("meter")
+        .evaluateAll((nodes) => nodes.map((node) => node.value));
+    assert.deepEqual(await meters(), [10, 0]);
     await button("NEXT").click();
     await page.getByText("TURN 2", { exact: true }).waitFor();
     await button("NEXT").click();
@@ -286,21 +296,25 @@ for (const engineType of [webkit, chromium]) {
     await page.getByText("TURN 6", { exact: true }).waitFor();
     await page.getByText(/cast your vote/i).waitFor();
     assert.deepEqual(await page.evaluate(() => window.hits), [
-      ["TURN 3", "T", "The Philosopher idle"],
-      ["TURN 5", "T", "The Philosopher idle"],
-      ["TURN 6", "A", "The Economist idle"],
+      ["TURN 3", "T", "The Philosopher idle", [45, 10]],
+      ["TURN 5", "T", "The Philosopher idle", [90, 20]],
+      ["TURN 6", "A", "The Economist idle", [100, 55]],
     ]);
     const effects = engineType === chromium ? 3 : 0;
     assert.deepEqual(
       await page.evaluate(() => [window.recoils, window.bursts]),
       [effects, effects],
     );
+    assert.deepEqual(await meters(), [100, 65]);
     await layouts("vote", "dialog button");
     await button(/economist/i).click();
     assert.equal(
       await page.locator(".verdict-panel > div").evaluate((el) => el.scrollTop),
       0,
     );
+    await page
+      .getByRole("heading", { name: /Winner: The Philosopher/i })
+      .waitFor();
     await layouts("verdict", "dialog button");
     await button(/review debate/i).click();
     await layouts("transcript", "dialog button,dialog h2");

@@ -4,6 +4,7 @@ import type { FighterDef } from "../../../../shared/fighter";
 import { useDebatePlayback } from "../hooks/useDebatePlayback";
 import { useEngineStream } from "../hooks/useEngineStream";
 import { type Matchup, useStartMatch } from "../hooks/useStartMatch";
+import { hasLanded, momentum } from "../lib/momentum";
 import { ArgumentText } from "./ArgumentText";
 import { CombatControls } from "./combat/CombatControls";
 import { CombatStage } from "./combat/CombatStage";
@@ -99,8 +100,7 @@ export function CombatScreen({
     );
   const isComplete = (judging || !!verdict) && caughtUp;
   const isKO = !!userVote;
-  const landed =
-    turn.punchlineStart !== undefined && displayed.length > turn.punchlineStart;
+  const landed = hasLanded(turn, displayed.length);
   const topDown =
     !isComplete &&
     (turn.intent === "closing" || turn.intent === "rebuttal") &&
@@ -124,20 +124,7 @@ export function CombatScreen({
         activeCamera={topDown ? "topDown" : "profile"}
       />
       {[fighterA, fighterB].map((f) => {
-        const charge = turns
-          .slice(0, index + 1)
-          .reduce(
-            (sum, t) =>
-              sum +
-              (t.speaker_id === f.id
-                ? ["counter", "rebuttal"].includes(t.intent)
-                  ? 40
-                  : 10
-                : t.intent === "counter"
-                  ? 10
-                  : 0),
-            0,
-          );
+        const charge = momentum(turns, index, displayed.length, f.id);
         return (
           <FighterHUD
             key={f.id}
@@ -145,7 +132,7 @@ export function CombatScreen({
             right={f === fighterB}
             active={turn.speaker_id === f.id}
             attack={landed}
-            charge={isKO ? 0 : Math.min(charge, 100)}
+            charge={charge}
             defeated={isKO && verdict?.winner_id !== f.id}
             show={!isComplete || (isKO && verdict?.winner_id === f.id)}
           />
