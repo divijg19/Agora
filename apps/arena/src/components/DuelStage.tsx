@@ -145,3 +145,81 @@ export function DuelStage({ roster, players, choose }: StageProps) {
     </>
   );
 }
+
+export function PhoneStage({
+  roster,
+  players,
+  choose,
+  active,
+  activate,
+}: StageProps & {
+  active: Player;
+  activate: (side: Player) => void;
+}) {
+  return (
+    <>
+      <div className="phone-stage">
+        {sides.map((side) => (
+          <Preview
+            key={side}
+            side={side}
+            fighter={players[side] ?? roster[side - 1]}
+            lit={!!players[side]}
+          />
+        ))}
+        <span className="duel-vs" aria-hidden>
+          VS
+        </span>
+      </div>
+      <div className="phone-slots">
+        {sides.map((side) => (
+          <button
+            key={side}
+            type="button"
+            aria-pressed={side === active}
+            onClick={() => activate(side)}
+          >
+            <Nameplate side={side} fighter={players[side]} />
+          </button>
+        ))}
+      </div>
+      <div className="phone-roster" data-active={active}>
+        <h2 aria-live="polite">Pick for Player {active}</h2>
+        <div className="duel-list">
+          {roster.map((fighter) => {
+            const owner = sides.find(
+              (side) => players[side]?.id === fighter.id,
+            );
+            return (
+              <button
+                key={fighter.id}
+                type="button"
+                className="duel-choice"
+                data-side={owner ?? active}
+                disabled={!!owner && owner !== active}
+                aria-pressed={owner === active}
+                onClick={() => choose(active, fighter)}
+              >
+                <span className="portrait">
+                  <img
+                    alt=""
+                    draggable={false}
+                    src={fighter.animations.idle}
+                    data-fighter={fighter.id}
+                  />
+                </span>
+                <span>{fighter.name}</span>
+                {owner && (
+                  <b>
+                    <span aria-hidden>P{owner}</span>
+                    <span className="sr-only">Picked by Player {owner}</span>
+                  </b>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </>
+  );
+}
