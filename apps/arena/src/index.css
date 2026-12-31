@@ -186,7 +186,7 @@ button { min-height: 44px; min-width: 44px; touch-action: manipulation; }
 :focus-visible { outline: 2px solid white; outline-offset: 2px; }
 .setup button[aria-pressed="true"] { opacity: 1; background: #101628e6; }
 @media (max-width: 767px) {
-  .setup > div:first-child { filter: brightness(.55); }
+  .setup .arena-scenery { filter: brightness(.75); }
   .setup #roster { background: #040812aa; padding-block: 10px; }
   .setup #roster button, .setup #roster button > div { transform: none; }
   .setup #roster button span { font-size: clamp(12px, 4vw, 1rem); line-height: 1.2; }

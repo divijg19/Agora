@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium, webkit } from "playwright";
+import { checkArtwork, checkStage, setupSizes } from "./setup.mjs";
 
 const { arena, engine } = JSON.parse(
   await readFile("apps/engine/origins.json", "utf8"),
@@ -135,7 +136,9 @@ for (const engineType of [webkit, chromium]) {
     const button = (name) => page.getByRole("button", { name });
     async function layouts(view, selector) {
       console.log(engineType.name(), view);
-      for (const [width, height] of sizes) {
+      for (const [width, height] of view === "setup"
+        ? [...sizes, ...setupSizes]
+        : sizes) {
         await page.setViewportSize({ width, height });
         await page.evaluate(
           (large) => {
@@ -143,6 +146,7 @@ for (const engineType of [webkit, chromium]) {
           },
           width === 320 || width === 667,
         );
+        if (view === "setup") await checkStage(page);
         const issues = await page.evaluate((selector) => {
           const errors = [];
           const nodes = document.querySelectorAll(selector);
@@ -192,6 +196,7 @@ for (const engineType of [webkit, chromium]) {
     await layouts("loading", "button");
     offline = false;
     await button("RETRY").click();
+    await checkArtwork(page);
     await button(/economist/i)
       .first()
       .click();

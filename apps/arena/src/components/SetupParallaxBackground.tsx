@@ -1,85 +1,114 @@
-import { motion } from "framer-motion";
+import { useLayoutEffect, useRef } from "react";
+import "./scenery.css";
 
-interface SetupParallaxBackgroundProps {
-  isASpeaking?: boolean;
-  isBSpeaking?: boolean;
-  isAttack?: boolean;
+// All measurements refer to the original 2560 × 1080 composition. Keep
+// enough hidden paint behind the next layer for the camera to pan.
+const layers = [
+  { name: "sky", file: "Sky", top: 0, bottom: 420 },
+  { name: "crowd", file: "Backdrop", top: 0, bottom: 840 },
+  { name: "floor", file: "Arena", top: 660, bottom: 1080 },
+] as const;
+const width = 2560;
+const bleed = 96;
+
+export async function loadScenery() {
+  return Promise.all(
+    layers.map(async ({ file }) => {
+      const image = new Image();
+      image.src = `/arena/${file}.png`;
+      await image.decode();
+      return image;
+    }),
+  );
+}
+
+function paint(
+  canvas: HTMLCanvasElement,
+  image: HTMLImageElement,
+  layer: (typeof layers)[number],
+) {
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return false;
+  const height = layer.bottom - layer.top;
+  ctx.drawImage(image, 0, layer.top, width, height, bleed, 0, width, height);
+  const pixels = ctx.getImageData(bleed, 0, width, height);
+  const data = pixels.data;
+  const white = (i: number) =>
+    data[i] === 255 && data[i + 1] === 255 && data[i + 2] === 255;
+  const stride = width * 4;
+  for (let x = 0; x < width; x++) {
+    const start = x * 4;
+    const end = start + (height - 1) * stride;
+    // The skyline has little windows between columns. Clear the matte
+    // there as well, leaving the rest of the architecture untouched.
+    if (layer.name !== "sky") {
+      const limit = layer.name === "crowd" ? 320 : 120;
+      for (let i = start; i < start + limit * stride; i += stride)
+        if (white(i)) data[i + 3] = 0;
+    }
+    if (layer.name !== "floor") {
+      let edge = end;
+      while (edge > start && white(edge)) edge -= stride;
+      // Skip the antialiased boundary when extending the painted edge.
+      const sample = Math.max(start, edge - 2 * stride);
+      for (let i = edge + stride; i <= end; i += stride) {
+        data[i] = data[sample];
+        data[i + 1] = data[sample + 1];
+        data[i + 2] = data[sample + 2];
+      }
+    }
+  }
+  ctx.putImageData(pixels, bleed, 0);
+  // Mirror the outer strips so a pan on an ultrawide never reveals a void.
+  ctx.save();
+  ctx.scale(-1, 1);
+  ctx.drawImage(canvas, bleed, 0, bleed, height, -bleed, 0, bleed, height);
+  ctx.drawImage(
+    canvas,
+    width,
+    0,
+    bleed,
+    height,
+    -canvas.width,
+    0,
+    bleed,
+    height,
+  );
+  ctx.restore();
+  return true;
 }
 
 export function SetupParallaxBackground({
-  isASpeaking = false,
-  isBSpeaking = false,
-  isAttack = false,
-}: SetupParallaxBackgroundProps) {
-  const crowdMask = "linear-gradient(rgba(0,0,0,0.72), rgba(0,0,0,0.72))";
-
+  images,
+}: {
+  images: HTMLImageElement[];
+}) {
+  const board = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const root = board.current;
+    if (!root || !images.length || root.dataset.ready) return;
+    const canvases = root.querySelectorAll("canvas");
+    if (layers.every((layer, i) => paint(canvases[i], images[i], layer)))
+      root.dataset.ready = "true";
+  }, [images]);
   return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10 bg-gray-950">
-      {/* Layer 1: Deep Background (Sky/Architecture) */}
-      <motion.div
-        animate={{
-          x: isASpeaking ? "2%" : isBSpeaking ? "-2%" : "0%",
-          y: "8%",
-        }}
-        transition={{ type: "spring", stiffness: 20, damping: 30 }}
-        className="absolute inset-[-10%] w-[120%] h-full"
-        style={{
-          backgroundImage: 'url("/arena/Sky.png")',
-          backgroundSize: "cover",
-          backgroundPosition: "center 30%",
-        }}
-      />
-
-      {/* Layer 2: The Crowd */}
-      <motion.div
-        animate={{
-          x: isASpeaking ? "5%" : isBSpeaking ? "-5%" : "0%",
-          y: "9%",
-        }}
-        transition={{ type: "spring", stiffness: 30, damping: 25 }}
-        className="absolute inset-[-10%] w-[120%] h-full z-10"
-      >
-        <div
-          className="w-full h-full"
-          style={{
-            backgroundImage: 'url("/arena/Backdrop.png")',
-            backgroundSize: "cover",
-            backgroundPosition: "center 55%",
-            WebkitMaskImage: crowdMask,
-            WebkitMaskRepeat: "no-repeat",
-            WebkitMaskSize: "100% 100%",
-            maskImage: crowdMask,
-            maskRepeat: "no-repeat",
-            maskSize: "100% 100%",
-          }}
-        />
-      </motion.div>
-
-      {/* Layer 3: Stage Floor */}
-      <motion.div
-        animate={{
-          x: isASpeaking ? "10%" : isBSpeaking ? "-10%" : "0%",
-          y: "22%",
-        }}
-        transition={{ type: "spring", stiffness: 40, damping: 20 }}
-        className="absolute bottom-0 left-[-20%] w-[140%] h-[38vh] border-gray-800 bg-gray-950 overflow-hidden z-10"
-      >
-        <img
-          src="/arena/Arena.png"
-          alt="Arena ground"
-          className="w-full h-full object-cover object-bottom"
-          draggable={false}
-        />
-      </motion.div>
-
-      {/* Aggressive Pulse Overlay (Only active during attacks) */}
-      <motion.div
-        animate={{ opacity: isAttack ? [0, 0.8, 0] : 0 }}
-        transition={
-          isAttack ? { duration: 0.3, ease: "easeOut" } : { duration: 0 }
-        }
-        className="absolute inset-0 bg-arena-red/30 mix-blend-overlay"
-      />
+    <div className="arena-scenery" aria-hidden="true">
+      <div className="arena-board" ref={board}>
+        {layers.map(({ name, top, bottom }) => (
+          <canvas
+            key={name}
+            data-layer={name}
+            width={width + 2 * bleed}
+            height={bottom - top}
+            style={{
+              top: `${(top / 1080) * 100}%`,
+              left: `${(-100 * bleed) / width}%`,
+              width: `${(100 * (width + 2 * bleed)) / width}%`,
+              height: `${(100 * (bottom - top)) / 1080}%`,
+            }}
+          />
+        ))}
+      </div>
     </div>
   );
 }
