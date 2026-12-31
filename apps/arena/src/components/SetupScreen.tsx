@@ -1,12 +1,8 @@
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import type { FighterDef } from "../../../../shared/fighter";
-import {
-  checkEngineHealth,
-  fetchRoster,
-  preload,
-  startMatch,
-} from "../lib/api";
+import { type Matchup, useStartMatch } from "../hooks/useStartMatch";
+import { fetchRoster, preload } from "../lib/api";
 import {
   getFighterYOffset,
   SETUP_HEIGHT_VH,
@@ -18,27 +14,27 @@ import { ModeToggle } from "./ModeToggle";
 import { SetupParallaxBackground } from "./SetupParallaxBackground";
 
 interface SetupScreenProps {
-  onMatchStarted: (
-    matchId: string,
-    topic: string,
-    fighterA: FighterDef,
-    fighterB: FighterDef,
-    debateMode: "manual" | "auto",
-  ) => void;
+  initial: Matchup | null;
+  onMatchStarted: (id: string, setup: Matchup) => void;
 }
 
-export function SetupScreen({ onMatchStarted }: SetupScreenProps) {
+export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
+  const { start, loadingStep, error } = useStartMatch(onMatchStarted);
   const [roster, setRoster] = useState<FighterDef[]>([]);
   const [rosterError, setRosterError] = useState<string | null>(null);
-  const [topic, setTopic] = useState("");
-  const [fighterA, setFighterA] = useState<FighterDef | null>(null);
-  const [fighterB, setFighterB] = useState<FighterDef | null>(null);
+  const [topic, setTopic] = useState(initial?.topic ?? "");
+  const [fighterA, setFighterA] = useState<FighterDef | null>(
+    initial?.fighterA ?? null,
+  );
+  const [fighterB, setFighterB] = useState<FighterDef | null>(
+    initial?.fighterB ?? null,
+  );
   const [hoveredA, setHoveredA] = useState<FighterDef | null>(null);
   const [hoveredB, setHoveredB] = useState<FighterDef | null>(null);
 
-  const [loadingStep, setLoadingStep] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [debateMode, setDebateMode] = useState<"manual" | "auto">("manual");
+  const [debateMode, setDebateMode] = useState<"manual" | "auto">(
+    initial?.debateMode ?? "manual",
+  );
   const [showModePanel, setShowModePanel] = useState(false);
 
   const randomTopics = [
@@ -57,7 +53,11 @@ export function SetupScreen({ onMatchStarted }: SetupScreenProps) {
         preload(["/arena/Sky.png", "/arena/Backdrop.png", "/arena/Arena.png"]),
       ]);
       await preload(fighters.map((f) => f.animations.idle));
-      if (active) setRoster(fighters);
+      if (active) {
+        setRoster(fighters);
+        setFighterA((prev) => fighters.find((f) => f.id === prev?.id) ?? null);
+        setFighterB((prev) => fighters.find((f) => f.id === prev?.id) ?? null);
+      }
     }
     load().catch(() => {
       if (active) setRosterError("Unable to load the roster or arena artwork.");
@@ -99,37 +99,7 @@ export function SetupScreen({ onMatchStarted }: SetupScreenProps) {
   const handleStart = async () => {
     if (!canStart || !fighterA || !fighterB) return;
 
-    setError(null);
-    try {
-      setLoadingStep("Checking connection and preparing the stage…");
-      await Promise.all([
-        checkEngineHealth(),
-        preload([
-          fighterA.animations.idle,
-          fighterA.animations.pointing,
-          fighterB.animations.idle,
-          fighterB.animations.pointing,
-          "/arena/Arena_Full.png",
-        ]),
-      ]);
-
-      setLoadingStep("Creating match...");
-      const matchId = await startMatch({
-        topic: topic.trim(),
-        fighter_a: fighterA.id,
-        fighter_b: fighterB.id,
-      });
-
-      onMatchStarted(matchId, topic.trim(), fighterA, fighterB, debateMode);
-    } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Failed to connect to the Arena Engine.";
-      setError(message);
-
-      setLoadingStep(null);
-    }
+    await start({ topic, fighterA, fighterB, debateMode });
   };
 
   return (
@@ -314,7 +284,10 @@ export function SetupScreen({ onMatchStarted }: SetupScreenProps) {
         </div>
 
         {error && (
-          <div className="text-arena-red mt-6 font-bold bg-red-900/20 px-6 py-2 border border-arena-red">
+          <div
+            role="alert"
+            className="text-arena-red mt-6 font-bold bg-red-900/20 px-6 py-2 border border-arena-red"
+          >
             {error}
           </div>
         )}

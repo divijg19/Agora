@@ -49,6 +49,8 @@ export async function startMatch(data: MatchRequest): Promise<string> {
   });
 
   if (!res.ok) {
+    if (res.status === 429 || res.status === 503)
+      throw new Error("Arena busy. Try again shortly.");
     const detail = (await res.json().catch(() => null)) as {
       detail?: string;
     } | null;
@@ -60,8 +62,10 @@ export async function startMatch(data: MatchRequest): Promise<string> {
   }
 
   const json: MatchResponse = await res.json();
-  if (!json.match_id) throw new Error("Missing match ID");
-  return json.match_id;
+  if (typeof json?.match_id !== "string" || !json.match_id.trim()) {
+    throw new Error("The engine did not return a match ID. Please retry.");
+  }
+  return json.match_id.trim();
 }
 
 export async function fetchRoster(): Promise<FighterDef[]> {

@@ -1,35 +1,15 @@
 import { useState } from "react";
-import type { FighterDef } from "../../../shared/fighter";
 import { CombatScreen } from "./components/CombatScreen";
 import { SetupScreen } from "./components/SetupScreen";
-
-// To store the setup data for the Combat screen
-interface MatchConfig {
-  id: string;
-  topic: string;
-  fighterA: FighterDef;
-  fighterB: FighterDef;
-  debateMode: "manual" | "auto";
-}
+import type { Matchup } from "./hooks/useStartMatch";
 
 function App() {
-  const [matchConfig, setMatchConfig] = useState<MatchConfig | null>(null);
-  const handleMatchStarted = (
-    id: string,
-    topic: string,
-    fighterA: FighterDef,
-    fighterB: FighterDef,
-    debateMode: "manual" | "auto",
-  ) => {
-    const matchData: MatchConfig = {
-      id,
-      topic,
-      fighterA,
-      fighterB,
-      debateMode,
-    };
-    setMatchConfig(matchData);
-  };
+  const [matchId, setMatchId] = useState<string | null>(null);
+  const [matchConfig, setMatchConfig] = useState<Matchup | null>(null);
+  function handleMatchStarted(id: string, setup: Matchup) {
+    setMatchConfig(setup);
+    setMatchId(id);
+  }
   const handleUpdateDebateMode = (mode: "manual" | "auto") => {
     setMatchConfig((prev) => (prev ? { ...prev, debateMode: mode } : prev));
   };
@@ -39,19 +19,23 @@ function App() {
       <div className="crt-overlay" />
       <div className="vignette" />
       <main className="h-dvh relative overflow-hidden">
-        {matchConfig ? (
+        {matchConfig && matchId ? (
           <CombatScreen
-            key={matchConfig.id}
-            matchId={matchConfig.id}
+            key={matchId}
+            matchId={matchId}
             topic={matchConfig.topic}
             fighterA={matchConfig.fighterA}
             fighterB={matchConfig.fighterB}
             debateMode={matchConfig.debateMode}
             onUpdateDebateMode={handleUpdateDebateMode}
-            onRestart={() => setMatchConfig(null)}
+            onRestart={() => setMatchId(null)}
+            onMatchStarted={handleMatchStarted}
           />
         ) : (
-          <SetupScreen onMatchStarted={handleMatchStarted} />
+          <SetupScreen
+            initial={matchConfig}
+            onMatchStarted={handleMatchStarted}
+          />
         )}
       </main>
     </>
