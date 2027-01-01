@@ -1,5 +1,5 @@
 import { urls } from "@/lib/endpoints";
-import type { FighterDef } from "../../../../shared/fighter";
+import { type FighterDef, parseRoster } from "../../../../shared/fighter";
 
 async function getRoster(): Promise<FighterDef[]> {
   try {
@@ -12,8 +12,7 @@ async function getRoster(): Promise<FighterDef[]> {
       throw new Error("Failed to fetch roster");
     }
 
-    const data = await res.json();
-    return data.roster;
+    return parseRoster(await res.json());
   } catch {
     return [];
   }

@@ -8,7 +8,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { FighterDef } from "../../../../shared/fighter";
+import type { FighterDef, Roster } from "../../../../shared/fighter";
 import { type Matchup, useStartMatch } from "../hooks/useStartMatch";
 import { fetchRoster, preload } from "../lib/api";
 import { ArenaScenery, loadScenery } from "./ArenaScenery";
@@ -65,7 +65,7 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
   const [active, setActive] = useState<Player>(1);
   const { start, loadingStep, error } = useStartMatch(onMatchStarted);
   const [scenery, setScenery] = useState<HTMLImageElement[]>([]);
-  const [roster, setRoster] = useState<FighterDef[]>([]);
+  const [roster, setRoster] = useState<Roster | null>(null);
   const [rosterError, setRosterError] = useState<string | null>(null);
   const [topic, setTopic] = useState(initial?.topic ?? "");
   const [fighterA, setFighterA] = useState<FighterDef | null>(
@@ -84,7 +84,7 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
     "Remote work vs Office",
     "UBI vs Capitalism",
     "Simulation Theory",
-  ];
+  ] as const;
 
   useEffect(() => {
     if (rosterError) return;
@@ -115,7 +115,7 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
 
   useLayoutEffect(() => {
     const root = stage.current;
-    if (!roster.length || !root || introduced.current) return;
+    if (!roster || !root || introduced.current) return;
     introduced.current = true;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (motion.matches) return;
@@ -177,7 +177,7 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
   const handleRandomTopic = () => {
     const choice =
       randomTopics[Math.floor(Math.random() * randomTopics.length)];
-    setTopic(choice);
+    setTopic(choice ?? randomTopics[0]);
   };
 
   if (rosterError)
@@ -189,7 +189,7 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
         }}
       />
     );
-  if (!roster.length)
+  if (!roster)
     return <LoadingScreen message="Connecting and loading fighters…" />;
   if (loadingStep) return <LoadingScreen message={loadingStep} />;
 

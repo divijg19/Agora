@@ -18,7 +18,9 @@ function ChargeOrb({ charge, paused }: { charge: number; paused: boolean }) {
   );
   const colors = colorsForCharge(charge);
   const ratio = charge / 100;
-  const stage = STAGE_PROGRESSION[Math.floor(charge / 10)];
+  const stage =
+    STAGE_PROGRESSION[Math.floor(Math.min(100, charge) / 10)] ??
+    STAGE_PROGRESSION[0];
   const speed = (5.2 - ratio * 1.6) * stage.speedMult;
   return (
     <motion.div

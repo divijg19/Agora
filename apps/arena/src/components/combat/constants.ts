@@ -99,16 +99,17 @@ export function getVotePortraitFrame(fighter: FighterDef, isMirrored = false) {
   return { idleHeadshot, topOffset, horizontalOffset, isMirrored };
 }
 
-const rgba = (rgb: [number, number, number], a = 1) =>
-  `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${a})`;
+type RGB = [number, number, number];
+type Gradient = [RGB, RGB, RGB, RGB];
+const rgba = (rgb: RGB, a = 1) => `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${a})`;
 
-const BLUE_STOPS: [number, number, number][] = [
+const BLUE_STOPS: Gradient = [
   [191, 219, 254],
   [96, 165, 250],
   [59, 130, 246],
   [37, 99, 235],
 ];
-const ORANGE_STOPS: [number, number, number][] = [
+const ORANGE_STOPS: Gradient = [
   [253, 186, 116],
   [249, 115, 22],
   [234, 88, 12],
@@ -118,15 +119,7 @@ const ORANGE_STOPS: [number, number, number][] = [
 export function colorsForCharge(charge: number) {
   const clamped = Math.max(0, Math.min(100, charge));
 
-  let s0: [number, number, number];
-  let s1: [number, number, number];
-  let s2: [number, number, number];
-  let s3: [number, number, number];
-  if (clamped < 70) {
-    [s0, s1, s2, s3] = BLUE_STOPS;
-  } else {
-    [s0, s1, s2, s3] = ORANGE_STOPS;
-  }
+  const [s0, s1, s2, s3] = clamped < 70 ? BLUE_STOPS : ORANGE_STOPS;
 
   const fillGradient = `linear-gradient(180deg, ${rgba(s0, 0.98)} 0%, ${rgba(s1, 0.95)} 24%, ${rgba(s2, 0.9)} 64%, ${rgba(s3, 0.98)} 100%)`;
 
