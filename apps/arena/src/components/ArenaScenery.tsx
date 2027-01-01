@@ -28,7 +28,9 @@ function paint(
   const pixels = ctx.getImageData(bleed, 0, width, height);
   const data = pixels.data;
   const matte = (i: number) =>
-    data[i] > 225 && data[i + 1] > 225 && data[i + 2] > 225;
+    (data[i] ?? 0) > 225 &&
+    (data[i + 1] ?? 0) > 225 &&
+    (data[i + 2] ?? 0) > 225;
   const stride = width * 4;
   for (let x = 0; x < width; x++) {
     const start = x * 4;
@@ -51,9 +53,7 @@ function paint(
         }
         if (sample === i - stride && sample >= start + 2 * stride)
           sample -= 2 * stride;
-        data[i] = data[sample];
-        data[i + 1] = data[sample + 1];
-        data[i + 2] = data[sample + 2];
+        data.copyWithin(i, sample, sample + 3);
       }
     }
   }
@@ -83,7 +83,13 @@ export function ArenaScenery({ images }: { images: HTMLImageElement[] }) {
     const root = board.current;
     if (!root || !images.length || root.dataset.ready) return;
     const canvases = root.querySelectorAll("canvas");
-    if (layers.every((layer, i) => paint(canvases[i], images[i], layer)))
+    if (
+      layers.every((layer, i) => {
+        const canvas = canvases[i],
+          image = images[i];
+        return canvas && image && paint(canvas, image, layer);
+      })
+    )
       root.dataset.ready = "true";
   }, [images]);
   return (

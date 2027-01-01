@@ -1,5 +1,5 @@
 import { endpoints } from "../../../../shared/endpoints";
-import type { FighterDef } from "../../../../shared/fighter";
+import { parseRoster, type Roster } from "../../../../shared/fighter";
 
 export interface MatchRequest {
   topic: string;
@@ -68,15 +68,12 @@ export async function startMatch(data: MatchRequest): Promise<string> {
   return json.match_id.trim();
 }
 
-export async function fetchRoster(): Promise<FighterDef[]> {
+export async function fetchRoster(): Promise<Roster> {
   const res = await request(`${API_BASE}/match/roster`, {
     signal: AbortSignal.timeout(REQUEST_TIMEOUT),
   });
   if (!res.ok) throw new Error("Failed to fetch roster");
-  const json = (await res.json()) as { roster: FighterDef[] };
-  if (!Array.isArray(json.roster) || json.roster.length < 2)
-    throw new Error("Roster unavailable");
-  return json.roster;
+  return parseRoster(await res.json());
 }
 
 export function preload(sources: string[]) {

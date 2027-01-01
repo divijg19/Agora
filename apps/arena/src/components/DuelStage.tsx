@@ -1,13 +1,13 @@
 import { Check, LockKeyhole } from "lucide-react";
 import { useState } from "react";
-import type { FighterDef } from "../../../../shared/fighter";
+import type { FighterDef, Roster } from "../../../../shared/fighter";
 import { SpriteImage } from "./SpriteImage";
 
 export type Player = 1 | 2;
 type Players = Record<Player, FighterDef | null>;
 const sides = [1, 2] as const;
 interface StageProps {
-  roster: FighterDef[];
+  roster: Roster;
   players: Players;
   choose: (side: Player, fighter: FighterDef) => void;
 }
@@ -104,7 +104,7 @@ export function DuelStage({ roster, players, choose }: StageProps) {
           <Preview
             key={side}
             side={side}
-            fighter={hover ?? players[side] ?? roster[side - 1]}
+            fighter={hover ?? players[side] ?? roster[side === 1 ? 0 : 1]}
             lit={!!(hover || players[side])}
           />
         );
@@ -159,7 +159,7 @@ export function PhoneStage({
           <Preview
             key={side}
             side={side}
-            fighter={players[side] ?? roster[side - 1]}
+            fighter={players[side] ?? roster[side === 1 ? 0 : 1]}
             lit={!!players[side]}
           />
         ))}

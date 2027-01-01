@@ -41,7 +41,14 @@ export function useEngineStream(
     }
     // Defer opening until the mount survives StrictMode's setup/cleanup cycle.
     const open = setTimeout(() => {
-      source = new EventSource(`${engine}/api/stream/${matchId}`);
+      try {
+        source = new EventSource(
+          `${engine}/api/stream/${encodeURIComponent(matchId)}`,
+        );
+      } catch {
+        fail("Could not open the debate stream.");
+        return;
+      }
       watch();
       source.onerror = () =>
         fail(

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FighterDef } from "../../../../shared/fighter";
 import { checkEngineHealth, preload, startMatch } from "../lib/api";
 
@@ -16,6 +16,13 @@ export interface Matchup {
 
 export function useStartMatch(onStarted: (id: string, setup: Matchup) => void) {
   const pending = useRef(false);
+  const active = useRef(false);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
   const [loadingStep, setLoadingStep] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   async function start(setup: Matchup) {
@@ -37,6 +44,7 @@ export function useStartMatch(onStarted: (id: string, setup: Matchup) => void) {
         ]),
       ]);
 
+      if (!active.current) return;
       setLoadingStep("Creating match...");
       const matchId = await startMatch({
         topic,
@@ -44,8 +52,9 @@ export function useStartMatch(onStarted: (id: string, setup: Matchup) => void) {
         fighter_b: fighterB.id,
       });
 
-      onStarted(matchId, { ...setup, topic });
+      if (active.current) onStarted(matchId, { ...setup, topic });
     } catch (err) {
+      if (!active.current) return;
       const message =
         err instanceof Error
           ? err.message

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { debateStream } from "../apps/arena/src/lib/debate";
+import { debateStream, nextCharacter } from "../apps/arena/src/lib/debate";
 
 const opening = { speaker_id: "a", intent: "opening" };
 const verdict = {
@@ -123,5 +123,24 @@ test("only a marked reply triggers a speaker cue, independently of intent and hi
     expect(end?.kind === "turn" && end.turn.callout).toEqual(
       [1, 4].includes(i) ? callout : undefined,
     );
+  }
+});
+
+test("playback never splits a surrogate pair or advances past buffered text", () => {
+  const text = "A🪙!";
+  expect(nextCharacter(text, 0)).toBe(1);
+  expect(nextCharacter(text.slice(0, 2), 1)).toBe(1);
+  expect(nextCharacter(text, 1)).toBe(3);
+  expect(nextCharacter(text, 3)).toBe(4);
+  expect(nextCharacter(text, 4)).toBe(4);
+});
+
+test("reject incomplete Unicode before committing a turn", () => {
+  for (const text of ["\ud83d", "\udc00"]) {
+    expect(nextCharacter(text, 0)).toBe(0);
+    const accept = debateStream("a", "b");
+    accept("turn_start", opening);
+    accept("chunk", { text });
+    expect(() => accept("turn_end", { text: text.trim() })).toThrow();
   }
 });

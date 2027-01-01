@@ -41,6 +41,18 @@ function nonempty(value: unknown): value is string {
   return typeof value === "string" && !!value.trim();
 }
 
+// Offsets stay in UTF-16 units, but a tick reveals a complete code point.
+export function nextCharacter(text: string, offset: number) {
+  const point = text.codePointAt(offset);
+  if (point === undefined || (point >= 0xd800 && point <= 0xdfff))
+    return offset;
+  return offset + (point > 0xffff ? 2 : 1);
+}
+
+function sentenceBoundary(text: string) {
+  return !text || /[.!?…。！？]\s*$/u.test(text);
+}
+
 // One parser per EventSource. Only committed turns advance the sequence.
 export function debateStream(fighterA: string, fighterB: string) {
   const fighters = [fighterA, fighterB];
@@ -96,7 +108,7 @@ export function debateStream(fighterA: string, fighterB: string) {
         !current.callout &&
         (data.kind === "counter" || data.kind === "objection") &&
         data.offset === current.text.length &&
-        (!current.text || /[.!?…。！？]\s*$/u.test(current.text))
+        sentenceBoundary(current.text)
       ) {
         current = {
           ...current,
@@ -112,7 +124,7 @@ export function debateStream(fighterA: string, fighterB: string) {
         completed >= 2 &&
         current.punchlineStart === undefined &&
         data.offset === current.text.length &&
-        (!current.text || /\s$/.test(current.text))
+        sentenceBoundary(current.text)
       ) {
         current = { ...current, punchlineStart: current.text.length };
       }
@@ -144,13 +156,17 @@ export function debateStream(fighterA: string, fighterB: string) {
     }
     required(current && typeof data.text === "string");
     if (event === "chunk") {
-      current = { ...current, text: current.text + data.text };
+      current = {
+        ...current,
+        text: current.text ? current.text + data.text : data.text.trimStart(),
+      };
       return { kind: "turn", turn: current };
     }
     required(
       event === "turn_end" &&
         nonempty(data.text) &&
-        data.text.trim() === current.text.trim(),
+        !/\p{Cs}/u.test(data.text) &&
+        data.text === current.text.trimEnd(),
     );
     const turn = { ...current, text: data.text, complete: true };
     if (

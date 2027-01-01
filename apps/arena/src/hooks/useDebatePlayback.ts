@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { type NetworkTurn, TURN_COUNT } from "../lib/debate";
+import { useCallback, useEffect, useEffectEvent, useState } from "react";
+import { type NetworkTurn, nextCharacter, TURN_COUNT } from "../lib/debate";
 import { usePlaybackDelay } from "./usePlaybackDelay";
 
 export function useDebatePlayback(
@@ -23,9 +23,12 @@ export function useDebatePlayback(
   }, []);
   usePlaybackDelay(last && following, paused, 1500, () => setSettled(true));
 
+  const tick = useEffectEvent(() => {
+    if (!paused && typing) setLength((n) => nextCharacter(text, n));
+  });
   useEffect(() => {
     if (paused || !typing) return;
-    const timer = setInterval(() => setLength((n) => n + 1), 20);
+    const timer = setInterval(tick, 20);
     return () => clearInterval(timer);
   }, [typing, paused]);
 
