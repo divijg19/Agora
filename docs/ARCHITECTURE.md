@@ -18,13 +18,19 @@ Agora is a small monorepo with three deployable apps:
 6. Arena buffers turns independently of playback. The first text starts the intro. The verdict waits for the final displayed turn and the player's vote.
 7. On generation error the engine emits `match_error` and closes the stream. Arena retains the partial transcript until a retry starts a new match or the player returns to setup. Both paths preserve the selected fighters, topic and playback mode.
 
+## Arena artwork
+
+Setup, combat and retries share one set of decoded stage images. The active board mounts the three prepared canvases and detaches them on cleanup. A weak map ties the painted layers to that image set. If layer loading fails, the full arena image remains the fallback.
+
+The browser keeps up to eight successfully decoded sprites for the four fighters and their two poses. Failed loads remain retryable. The dialogue follows new lines while the reader stays at the bottom.
+
 ## Punchlines and momentum
 
 After the opening pair, each generation can mark one final sentence. The director validates the marked text and strips the marker before storing the turn. It sends a cue immediately before the cleaned sentence. A complete match still uses six fighter generations and one verdict request.
 
 From the second turn, a fighter may mark one sentence with [[COUNTER]] or [[OBJECTION]]. Its first character triggers the floating word and pointing lunge independently of any hit. Unmarked replies have no callout, regardless of intent.
 
-The first visible character of the marked sentence triggers the highlight and the opponent's reaction. The HUD derives momentum from playback progress. Each completed argument adds 10 percentage points to its speaker and each visible punchline adds 35, capped at 100. Neither the reaction nor the meter affects judging.
+The first visible character of a punchline triggers the highlight and the opponent's reaction. The HUD derives momentum from playback progress. Each completed argument adds 10 percentage points to its speaker and each visible punchline adds 35, capped at 100. Neither the reaction nor the meter affects judging.
 
 ## Engine internals
 

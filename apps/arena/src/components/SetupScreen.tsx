@@ -92,10 +92,12 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
     async function load() {
       const [fighters, images] = await Promise.all([
         fetchRoster(),
-        loadScenery().catch(async () => {
-          await preload(["/arena/Arena_Full.png"]);
-          return [];
-        }),
+        initial?.stage.images.length
+          ? initial.stage.images
+          : loadScenery().catch(async () => {
+              await preload(["/arena/Arena_Full.png"]);
+              return [];
+            }),
       ]);
       await preload(fighters.map((f) => f.animations.idle));
       if (active) {
@@ -111,7 +113,7 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
     return () => {
       active = false;
     };
-  }, [rosterError]);
+  }, [rosterError, initial]);
 
   useLayoutEffect(() => {
     const root = stage.current;
@@ -150,7 +152,10 @@ export function SetupScreen({ initial, onMatchStarted }: SetupScreenProps) {
       for (const animation of animations) animation.cancel();
     };
     motion.addEventListener("change", stop, { once: true });
-    return () => motion.removeEventListener("change", stop);
+    return () => {
+      stop();
+      motion.removeEventListener("change", stop);
+    };
   }, [roster]);
 
   useEffect(() => {

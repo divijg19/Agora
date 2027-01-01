@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { useLayoutEffect, useRef } from "react";
+import { memo, useLayoutEffect, useRef } from "react";
 import type { FighterDef } from "../../../../shared/fighter";
 import type { MatchVerdict } from "../hooks/useEngineStream";
 import type { StageLayout } from "../hooks/useStartMatch";
@@ -16,7 +16,7 @@ interface FighterSpriteProps {
   userVote?: string | null;
 }
 
-export function FighterSprite({
+export const FighterSprite = memo(function FighterSprite({
   fighter,
   isActive,
   facing,
@@ -82,4 +82,4 @@ export function FighterSprite({
       </motion.div>
     </div>
   );
-}
+});

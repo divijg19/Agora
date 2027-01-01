@@ -342,6 +342,8 @@ for (const engineType of [webkit, chromium]) {
     await watchReveal(page);
     await button("RETRY").click();
     await checkArtwork(page);
+    const layers = await page.locator(".arena-board canvas").elementHandles();
+    assert.equal(layers.length, 3);
     await checkMotion(page);
     assert.equal(await page.locator('.duelist[data-lit="false"]').count(), 2);
     await checkPhone(page);
@@ -379,6 +381,15 @@ for (const engineType of [webkit, chromium]) {
     await button("RETRY MATCHUP").click();
     await page.locator(".combat .arena-board[data-ready]").waitFor();
     const scene = await page.locator(".combat .arena-board").elementHandle();
+    for (const layer of layers) {
+      assert.ok(
+        await layer.evaluate(
+          (node) =>
+            node instanceof HTMLCanvasElement &&
+            node.matches(".combat .arena-board canvas"),
+        ),
+      );
+    }
     await page.setViewportSize({ width: 320, height: 480 });
     const reader = page.locator(".dialogue-text");
     const jump = button("Jump to latest");

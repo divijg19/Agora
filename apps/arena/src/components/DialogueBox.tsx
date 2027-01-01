@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { useLayoutEffect, useRef } from "react";
+import { memo, useLayoutEffect, useRef } from "react";
 
 import { ArgumentText } from "./ArgumentText";
 
@@ -13,7 +13,11 @@ interface DialogueBoxProps {
   speakerSide: "left" | "right";
 }
 
-function DialogueTail({ speakerSide }: { speakerSide: "left" | "right" }) {
+const DialogueTail = memo(function DialogueTail({
+  speakerSide,
+}: {
+  speakerSide: "left" | "right";
+}) {
   const clipId = `dialogue-tail-clip-${speakerSide}`;
   const bladeFill = "#171717";
   const bladeHighlight = "#f5f5f5";
@@ -83,6 +87,11 @@ function DialogueTail({ speakerSide }: { speakerSide: "left" | "right" }) {
       />
     </motion.svg>
   );
+});
+
+function followLatest(node: HTMLElement) {
+  const bottom = node.scrollHeight - node.clientHeight;
+  if (bottom - node.scrollTop > 1) node.scrollTop = bottom;
 }
 
 export function DialogueBox({
@@ -101,7 +110,7 @@ export function DialogueBox({
     if (!el) return;
     function layout(node: HTMLElement) {
       const previous = position.current;
-      if (following) node.scrollTop = node.scrollHeight;
+      if (following) followLatest(node);
       else if (previous.width && node.clientWidth !== previous.width)
         node.scrollTop = (previous.top * previous.width) / node.clientWidth;
       position.current = {
@@ -129,7 +138,7 @@ export function DialogueBox({
       onFollow(false);
       return;
     }
-    el.scrollTop = el.scrollHeight;
+    followLatest(el);
     position.current.top = el.scrollTop;
   }, [rawText, following, onFollow]);
 
