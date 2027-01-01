@@ -125,7 +125,7 @@ export function debateStream(fighterA: string, fighterB: string) {
       return { kind: "judging" };
     }
     if (event === "turn_start") {
-      const speaker = fighters[completed % 2];
+      const speaker = completed % 2 ? fighterB : fighterA;
       const intent = intents[completed];
       required(
         !current &&

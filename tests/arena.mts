@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { chromium, webkit } from "playwright";
+import { chromium, type Page, webkit } from "playwright";
 import {
   checkArtwork,
   checkLayout,
@@ -10,9 +10,25 @@ import {
   checkStage,
   setupSizes,
   watchReveal,
-} from "./setup.mjs";
+} from "./setup.mts";
 
-const { arena, engine } = JSON.parse(
+declare global {
+  interface Window {
+    reveals: [string, number, number | string][][];
+    words: string[];
+    hits: [
+      string | null | undefined,
+      string | undefined,
+      string | null | undefined,
+      number[],
+    ][];
+    recoils: number;
+    lunges: number;
+    bursts: number;
+  }
+}
+
+const { arena, engine }: { arena: string; engine: string } = JSON.parse(
   await readFile("apps/engine/origins.json", "utf8"),
 );
 const roster = ["Economist", "Philosopher", "Doomer", "Technologist"].map(
@@ -26,7 +42,7 @@ const roster = ["Economist", "Philosopher", "Doomer", "Technologist"].map(
     },
   }),
 );
-function event(name, data) {
+function event(name: string, data: object) {
   return `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
 }
 // Deliver the verdict immediately to catch playback racing past buffered text.
@@ -42,7 +58,7 @@ const stream =
       const line = i === 5 ? text : "That won't add up!";
       const start = event("turn_start", {
         intent,
-        speaker_id: roster[i % 2].id,
+        speaker_id: i % 2 ? "philosopher" : "economist",
       });
       const callout =
         i === 1
@@ -82,13 +98,14 @@ const stream =
     punchline_reasoning: "The philosopher addressed both sides.",
   });
 
-async function checkCombat(page) {
+async function checkCombat(page: Page) {
   await checkStage(page);
   const errors = await page.evaluate(() => {
     const problems = [];
     const board = document
       .querySelector(".combat .arena-board")
-      .getBoundingClientRect();
+      ?.getBoundingClientRect();
+    if (!board) throw new Error("Missing arena board");
     const ground = board.top + 0.76 * board.height;
     for (const anchor of document.querySelectorAll(".fighter-anchor")) {
       if (Math.abs(anchor.getBoundingClientRect().top - ground) > 2)
@@ -158,7 +175,7 @@ async function checkCombat(page) {
           problems.push([node.className, other.className]);
       }
     }
-    if (document.querySelector(".dialogue-text").clientHeight < 24)
+    if ((document.querySelector(".dialogue-text")?.clientHeight ?? 0) < 24)
       problems.push("collapsed argument");
     return problems;
   });
@@ -166,7 +183,7 @@ async function checkCombat(page) {
 }
 
 const topic = `Why ${"very-long-topic".repeat(9)}?`;
-const sizes = [
+const sizes: [number, number][] = [
   [280, 568],
   [320, 480],
   [320, 568],
@@ -185,6 +202,7 @@ const sizes = [
   [1440, 900],
   [1920, 1080],
 ];
+const combatSizes: [number, number][] = [...sizes, [768, 501], [1023, 700]];
 for (const engineType of [webkit, chromium]) {
   const browser = await engineType.launch();
   try {
@@ -194,7 +212,7 @@ for (const engineType of [webkit, chromium]) {
       isMobile: engineType === webkit,
       viewport: { width: 320, height: 568 },
     });
-    const errors = [];
+    const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     let offline = true,
       healthBlocked = true,
@@ -245,8 +263,9 @@ for (const engineType of [webkit, chromium]) {
       }
       return route.abort();
     });
-    const button = (name) => page.getByRole("button", { name });
-    async function layouts(view, selector) {
+    const button = (name: string | RegExp) =>
+      page.getByRole("button", { name });
+    async function layouts(view: string, selector: string) {
       console.log(engineType.name(), view);
       for (const [width, height] of view === "setup"
         ? [...sizes, ...setupSizes]
@@ -369,7 +388,7 @@ for (const engineType of [webkit, chromium]) {
     await scrollBack();
     const initialText = await reader.textContent();
     await page.getByText(opening, { exact: true }).waitFor();
-    assert.ok(initialText.length < opening.length);
+    assert.ok(initialText && initialText.length < opening.length);
     assert.equal(await reader.evaluate((el) => el.scrollTop), 0);
     await button("Pause debate").click();
     await button("Auto").click();
@@ -392,7 +411,7 @@ for (const engineType of [webkit, chromium]) {
           el.scrollTop + el.clientHeight >= el.scrollHeight - 2,
       ),
     );
-    for (const [width, height] of [...sizes, [768, 501], [1023, 700]]) {
+    for (const [width, height] of combatSizes) {
       await page.setViewportSize({ width, height });
       await page.evaluate(() => {
         document.documentElement.style.fontSize = "125%";
@@ -427,17 +446,19 @@ for (const engineType of [webkit, chromium]) {
     if (engineType === chromium)
       await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.evaluate(() => {
+      const root = document.querySelector("main");
+      if (!root) throw new Error("Missing combat root");
       window.words = [];
       new MutationObserver((records) => {
         for (const record of records)
           for (const node of record.addedNodes)
             if (
-              node.nodeType === 1 &&
+              node instanceof Element &&
               node.isConnected &&
               node.matches(".arcade-word")
             )
-              window.words.push(node.textContent);
-      }).observe(document.querySelector("main"), {
+              window.words.push(node.textContent ?? "");
+      }).observe(root, {
         childList: true,
         subtree: true,
       });
@@ -452,7 +473,10 @@ for (const engineType of [webkit, chromium]) {
       });
       new MutationObserver((records) => {
         for (const { target } of records) {
-          if (target.matches(".stage-fighter.hit")) {
+          if (
+            target instanceof Element &&
+            target.matches(".stage-fighter.hit")
+          ) {
             window.hits.push([
               document.querySelector(".match-topic p")?.textContent,
               document.querySelector(".match-dialogue mark")?.textContent?.[0],
@@ -465,7 +489,7 @@ for (const engineType of [webkit, chromium]) {
             ]);
           }
         }
-      }).observe(document.querySelector("main"), {
+      }).observe(root, {
         subtree: true,
         attributes: true,
         attributeFilter: ["class"],
@@ -474,7 +498,11 @@ for (const engineType of [webkit, chromium]) {
     const meters = () =>
       page
         .locator("meter")
-        .evaluateAll((nodes) => nodes.map((node) => node.value));
+        .evaluateAll((nodes) =>
+          nodes.map((node) =>
+            node instanceof HTMLMeterElement ? node.value : null,
+          ),
+        );
     assert.deepEqual(await meters(), [10, 0]);
     await button("NEXT").click();
     await page.getByText("TURN 2", { exact: true }).waitFor();
@@ -484,7 +512,11 @@ for (const engineType of [webkit, chromium]) {
     // can outlast the 800 ms word on busy WebKit runners.
     await page.waitForFunction(() => {
       if (!document.querySelector('[data-word="BAM!"]')) return false;
-      document.querySelector('button[aria-label="Pause debate"]').click();
+      const pause = document.querySelector<HTMLButtonElement>(
+        'button[aria-label="Pause debate"]',
+      );
+      if (!pause) throw new Error("Missing pause control");
+      pause.click();
       return true;
     });
     await button(/^RESUME$/i).waitFor();
@@ -498,7 +530,7 @@ for (const engineType of [webkit, chromium]) {
     assert.equal(await reader.textContent(), pausedLine);
     await button(/^RESUME$/i).click();
     await checkCombat(page);
-    for (const [width, height] of [...sizes, [768, 501], [1023, 700]]) {
+    for (const [width, height] of combatSizes) {
       await page.setViewportSize({ width, height });
       await page.evaluate(() => {
         document.documentElement.style.fontSize = "125%";

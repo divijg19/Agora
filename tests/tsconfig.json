@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "types": ["node", "bun"],
+    "erasableSyntaxOnly": true,
+    "resolveJsonModule": true
+  },
+  "include": ["*.ts", "*.mts", "../shared/**/*.ts"]
+}

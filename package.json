@@ -1,12 +1,12 @@
 {
   "name": "agora-monorepo",
-  "version": "0.10.11",
+  "version": "0.10.12",
   "private": true,
   "workspaces": [
     "apps/*"
   ],
   "scripts": {
-    "test:browser": "node tests/arena.mjs",
+    "test:browser": "bun run type:tests && node tests/arena.mts",
     "dev": "concurrently \"bun run dev:engine\" \"bun run dev:arena\" \"bun run dev:web\"",
     "dev:engine": "cd apps/engine && uv run uvicorn main:app --reload --port 8000",
     "dev:arena": "cd apps/arena && bun run dev",
@@ -18,7 +18,8 @@
     "format": "bun format:arena && bun format:web",
     "format:arena": "cd apps/arena && bunx biome check --write . && bunx biome format --write .",
     "format:web": "cd apps/web && bunx biome check --write . && bunx biome format --write .",
-    "type": "bun type:engine && bun type:arena && bun type:web",
+    "type:tests": "tsc -p tests/tsconfig.json",
+    "type": "bun type:tests && bun type:engine && bun type:arena && bun type:web",
     "type:engine": "cd apps/engine && uv run ty check .",
     "type:arena": "cd apps/arena && bun type",
     "type:web": "cd apps/web && bun type",
@@ -26,6 +27,8 @@
     "qa": "bun lint && bun type && bun run test"
   },
   "devDependencies": {
+    "@types/bun": "1.5.0",
+    "@types/node": "^26.6.12",
     "concurrently": "^10.1.0",
     "playwright": "1.66.1"
   },

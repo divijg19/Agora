@@ -14,5 +14,5 @@ test("Docker project metadata follows the release manifest", async () => {
   const engine = Bun.TOML.parse(
     await Bun.file("apps/engine/pyproject.toml").text(),
   );
-  expect(engine.project.version).toBe(version);
+  expect(engine).toMatchObject({ project: { version } });
 });
