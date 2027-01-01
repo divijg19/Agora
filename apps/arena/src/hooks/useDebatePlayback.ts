@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import type { NetworkTurn } from "./useEngineStream";
+import { type NetworkTurn, TURN_COUNT } from "../lib/debate";
+import { usePlaybackDelay } from "./usePlaybackDelay";
 
 export function useDebatePlayback(
   turns: NetworkTurn[],
@@ -8,22 +9,19 @@ export function useDebatePlayback(
 ) {
   const [index, setIndex] = useState(0);
   const [length, setLength] = useState(0);
+  const [following, setFollowing] = useState(true);
   const [settled, setSettled] = useState(false);
   const turn = turns[index];
   const text = turn?.text ?? "";
   const typing = length < text.length;
   const finished = Boolean(turn?.complete && !typing);
-  const next = finished && index + 1 < turns.length && !paused;
-  const last = finished && index === turns.length - 1 && !paused;
-
-  useEffect(() => {
-    if (!last) {
-      setSettled(false);
-      return;
-    }
-    const timer = setTimeout(() => setSettled(true), 1500);
-    return () => clearTimeout(timer);
-  }, [last]);
+  const next = finished && index + 1 < turns.length;
+  const last = finished && index === TURN_COUNT - 1;
+  const onFollow = useCallback((value: boolean) => {
+    if (!value) setSettled(false);
+    setFollowing(value);
+  }, []);
+  usePlaybackDelay(last && following, paused, 1500, () => setSettled(true));
 
   useEffect(() => {
     if (paused || !typing) return;
@@ -32,19 +30,18 @@ export function useDebatePlayback(
   }, [typing, paused]);
 
   const advance = useCallback(() => {
+    setFollowing(true);
     setLength(0);
     setIndex((i) => i + 1);
   }, []);
-  useEffect(() => {
-    if (!next || !auto) return;
-    const timer = setTimeout(advance, 1500);
-    return () => clearTimeout(timer);
-  }, [auto, next, advance]);
+  usePlaybackDelay(next && auto && following, paused, 1500, advance);
   return {
     turn,
     index,
+    following,
+    onFollow,
     displayed: text.slice(0, length),
-    advance: next && !auto ? advance : undefined,
-    caughtUp: last && settled,
+    advance: next && !auto && !paused ? advance : undefined,
+    caughtUp: last && settled && following && !paused,
   };
 }

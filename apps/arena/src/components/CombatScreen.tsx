@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { useCallback, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { FighterDef } from "../../../../shared/fighter";
 import { useDebatePlayback } from "../hooks/useDebatePlayback";
 import { useEngineStream } from "../hooks/useEngineStream";
@@ -46,11 +46,22 @@ export function CombatScreen({
   const reveal = useCallback(() => setIntro(false), []);
   const [paused, setPaused] = useState(false);
   const [userVote, setUserVote] = useState<string | null>(null);
-  const { turn, index, displayed, advance, caughtUp } = useDebatePlayback(
-    turns,
-    paused || intro,
-    debateMode === "auto",
-  );
+  const { turn, index, displayed, advance, caughtUp, following, onFollow } =
+    useDebatePlayback(turns, paused || intro, debateMode === "auto");
+  const combat = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!paused || !combat.current) return;
+    // Suspend the in-flight camera transition and HUD effects as well as
+    // the timers. Do not restart finished effects on resume.
+    const animations = combat.current
+      .getAnimations({ subtree: true })
+      .filter((a) => a.playState === "running");
+    for (const animation of animations) animation.pause();
+    return () => {
+      for (const animation of animations)
+        if (animation.playState === "paused") animation.play();
+    };
+  }, [paused]);
   if (error)
     return (
       <div role="alert" className="h-full p-4 overflow-y-auto text-center">
@@ -107,6 +118,7 @@ export function CombatScreen({
       animate={{ opacity: 1 }}
       transition={{ duration: 0.35 }}
       className="combat w-full mx-auto flex flex-col h-full relative z-10"
+      ref={combat}
       data-paused={paused}
       data-pan={
         intro || isComplete ? null : turn.speaker_id === fighterA.id ? 1 : 2
@@ -118,6 +130,8 @@ export function CombatScreen({
         fighterB={fighterB}
         turn={turn}
         rawText={displayed}
+        following={following}
+        onFollow={onFollow}
         paused={paused}
         landed={landed}
         isComplete={isComplete}

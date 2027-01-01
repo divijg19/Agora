@@ -10,6 +10,8 @@ export function CombatStage({
   fighterB,
   turn,
   rawText,
+  following,
+  onFollow,
   landed,
   paused,
   isComplete,
@@ -22,6 +24,8 @@ export function CombatStage({
   fighterB: FighterDef;
   turn: NetworkTurn;
   rawText: string;
+  following: boolean;
+  onFollow: (value: boolean) => void;
   landed: boolean;
   paused: boolean;
   isComplete: boolean;
@@ -73,16 +77,16 @@ export function CombatStage({
         })}
       </div>
       {!intro && !isComplete && (
-        <div className="match-dialogue absolute z-30">
-          <DialogueBox
-            key={turn.id}
-            speakerName={speakerName}
-            color={isASpeaking ? fighterA.color : fighterB.color}
-            punchlineStart={turn.punchlineStart}
-            rawText={rawText}
-            speakerSide={isASpeaking ? "left" : "right"}
-          />
-        </div>
+        <DialogueBox
+          following={following}
+          onFollow={onFollow}
+          key={turn.id}
+          speakerName={speakerName}
+          color={isASpeaking ? fighterA.color : fighterB.color}
+          punchlineStart={turn.punchlineStart}
+          rawText={rawText}
+          speakerSide={isASpeaking ? "left" : "right"}
+        />
       )}
     </>
   );

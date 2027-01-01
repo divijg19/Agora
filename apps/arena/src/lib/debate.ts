@@ -23,6 +23,8 @@ const intents = [
   "closing",
 ];
 
+export const TURN_COUNT = intents.length;
+
 type Update =
   | { kind: "turn"; turn: NetworkTurn }
   | { kind: "judging" }
