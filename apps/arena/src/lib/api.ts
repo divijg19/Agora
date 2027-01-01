@@ -76,9 +76,17 @@ export async function fetchRoster(): Promise<Roster> {
   return parseRoster(await res.json());
 }
 
+// Four fighters with two poses each. Keep only successfully decoded sprites.
+const sprites = new Map<string, HTMLImageElement>();
+export function decodedSprite(src: string) {
+  return sprites.get(src);
+}
+
 export function preload(sources: string[]) {
   return Promise.all(
     [...new Set(sources)].map(async (src) => {
+      const existing = decodedSprite(src);
+      if (existing) return existing;
       const image = new Image();
       image.src = src;
       let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -90,6 +98,11 @@ export function preload(sources: string[]) {
       });
       try {
         await Promise.race([image.decode(), deadline]);
+        if (src.startsWith("/sprites/")) {
+          const oldest = sprites.keys().next().value;
+          if (sprites.size >= 8 && oldest) sprites.delete(oldest);
+          sprites.set(src, image);
+        }
         return image;
       } catch {
         throw new Error("Arena artwork failed to load.");

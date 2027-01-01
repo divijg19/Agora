@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { memo, useMemo, useState } from "react";
 import type { FighterDef } from "../../../../../shared/fighter";
 import { usePlaybackDelay } from "../../hooks/usePlaybackDelay";
 import { Callout } from "./Callout";
@@ -16,7 +16,7 @@ function ChargeOrb({ charge, paused }: { charge: number; paused: boolean }) {
   usePlaybackDelay(pulse ? charge : 0, paused, 350, () =>
     setSettledCharge(charge),
   );
-  const colors = colorsForCharge(charge);
+  const colors = useMemo(() => colorsForCharge(charge), [charge]);
   const ratio = charge / 100;
   const stage =
     STAGE_PROGRESSION[Math.floor(Math.min(100, charge) / 10)] ??
@@ -249,7 +249,7 @@ function ChargeOrb({ charge, paused }: { charge: number; paused: boolean }) {
     </motion.div>
   );
 }
-export function FighterHUD({
+export const FighterHUD = memo(function FighterHUD({
   fighter,
   right,
   active,
@@ -323,4 +323,4 @@ export function FighterHUD({
       </div>
     </div>
   );
-}
+});

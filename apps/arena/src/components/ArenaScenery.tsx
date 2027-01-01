@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { memo, useLayoutEffect, useRef } from "react";
 import { preload } from "../lib/api";
 import "./scenery.css";
 
@@ -77,39 +77,53 @@ function paint(
   return true;
 }
 
-export function ArenaScenery({ images }: { images: HTMLImageElement[] }) {
+// Setup and combat are mutually exclusive. Move their painted layers with
+// the matchup so retries never read back or process the same pixels twice.
+const prepared = new WeakMap<HTMLImageElement[], HTMLCanvasElement[]>();
+
+function prepare(images: HTMLImageElement[]) {
+  const existing = prepared.get(images);
+  if (existing) return existing;
+  const canvases: HTMLCanvasElement[] = [];
+  for (const [i, layer] of layers.entries()) {
+    const image = images[i];
+    if (!image) return;
+    const canvas = document.createElement("canvas");
+    canvas.dataset.layer = layer.name;
+    canvas.width = width + 2 * bleed;
+    canvas.height = layer.bottom - layer.top;
+    canvas.style.top = `${(layer.top / 1080) * 100}%`;
+    canvas.style.left = `${(-100 * bleed) / width}%`;
+    canvas.style.width = `${(100 * canvas.width) / width}%`;
+    canvas.style.height = `${(100 * canvas.height) / 1080}%`;
+    if (!paint(canvas, image, layer)) return;
+    canvases.push(canvas);
+  }
+  prepared.set(images, canvases);
+  return canvases;
+}
+
+export const ArenaScenery = memo(function ArenaScenery({
+  images,
+}: {
+  images: HTMLImageElement[];
+}) {
   const board = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const root = board.current;
-    if (!root || !images.length || root.dataset.ready) return;
-    const canvases = root.querySelectorAll("canvas");
-    if (
-      layers.every((layer, i) => {
-        const canvas = canvases[i],
-          image = images[i];
-        return canvas && image && paint(canvas, image, layer);
-      })
-    )
-      root.dataset.ready = "true";
+    if (!root || !images.length) return;
+    const canvases = prepare(images);
+    if (!canvases) return;
+    root.replaceChildren(...canvases);
+    root.dataset.ready = "true";
+    return () => {
+      root.replaceChildren();
+      delete root.dataset.ready;
+    };
   }, [images]);
   return (
     <div className="arena-scenery" aria-hidden="true">
-      <div className="arena-board" ref={board}>
-        {layers.map(({ name, top, bottom }) => (
-          <canvas
-            key={name}
-            data-layer={name}
-            width={width + 2 * bleed}
-            height={bottom - top}
-            style={{
-              top: `${(top / 1080) * 100}%`,
-              left: `${(-100 * bleed) / width}%`,
-              width: `${(100 * (width + 2 * bleed)) / width}%`,
-              height: `${(100 * (bottom - top)) / 1080}%`,
-            }}
-          />
-        ))}
-      </div>
+      <div className="arena-board" ref={board} />
     </div>
   );
-}
+});

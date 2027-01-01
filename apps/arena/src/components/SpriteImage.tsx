@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { FighterDef } from "../../../../shared/fighter";
+import { decodedSprite } from "../lib/api";
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 function subscribeMotion(update: () => void) {
@@ -26,14 +27,20 @@ export function SpriteImage({
   useLayoutEffect(() => {
     const canvas = ref.current;
     if (!still || !canvas) return;
-    const image = new Image();
-    image.onload = () => {
+    const ready = decodedSprite(src);
+    const image = ready ?? new Image();
+    const draw = () => {
       canvas.width = image.naturalWidth / 2;
       canvas.height = image.naturalHeight / 2;
       canvas
         .getContext("2d")
         ?.drawImage(image, 0, 0, canvas.width, canvas.height);
     };
+    if (ready) {
+      draw();
+      return;
+    }
+    image.onload = draw;
     image.src = src;
     return () => {
       image.onload = null;
