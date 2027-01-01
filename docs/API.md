@@ -4,7 +4,7 @@ Base URL: engine root (local `http://localhost:8000`).
 
 ## Health
 
-- `GET /health` → `{ "status": "ok", "system": "agora_engine", "version": "0.10.10", "commit": null }` (`commit` is the Render Git SHA when available)
+- `GET /health` → `{ "status": "ok", "system": "agora_engine", "version": "0.10.11", "commit": null }` (`commit` is the Render Git SHA when available)
 - `GET /` → same payload. Browser clients use this for readiness probes; Render checks `/health` server-side.
 
 ## Roster
@@ -68,13 +68,14 @@ Events:
 
 - `turn_start` — `{ "speaker_id": string, "intent": "opening"|"counter"|"rebuttal"|"closing" }`
 - `chunk` — `{ "text": string }`
+- Optional `callout_start` — `{ "kind": "counter"|"objection", "offset": number }` before a marked sentence on replies 2–6
 - Optional `punchline_start` — `{ "offset": number }` immediately before the marked chunk
-- `turn_end` — `{ "text": string, "punchline_start"?: number }`
+- `turn_end` — `{ "text": string, "punchline_start"?: number, "callout"?: { "kind": "counter"|"objection", "offset": number } }`
 - `judge_evaluating` — `{}`
 - `match_result` — `{ "winner_id": string, "fighter_a_critique": string, "fighter_b_critique": string, "punchline_reasoning": string }`
 - `match_error` — `{ "message": string }`
 
-A match alternates A/B through opening, opening, counter, rebuttal, closing and closing before judging. Turns 3–6 can mark one final sentence. Both offsets count UTF-16 code units in the clean turn text. Unmarked turns omit both fields. Clients can ignore these hints. The judge and later speakers receive only the clean text.
+A match alternates A/B through opening, opening, counter, rebuttal, closing and closing before judging. Turns 3–6 can mark one final sentence. A callout and punchline can share the same sentence. All offsets count UTF-16 code units in the clean turn text. Unmarked turns omit both fields. Clients can ignore these hints. The judge and later speakers receive only the clean text.
 
 Notes:
 

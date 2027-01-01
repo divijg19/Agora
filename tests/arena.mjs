@@ -44,14 +44,32 @@ const stream =
         intent,
         speaker_id: roster[i % 2].id,
       });
+      const callout =
+        i === 1
+          ? { kind: "objection", offset: 0 }
+          : i === 2 || i === 4
+            ? { kind: "counter", offset: i === 2 ? intro.length : 0 }
+            : undefined;
+      const cue = callout ? event("callout_start", callout) : "";
       if (!marked)
-        return start + event("chunk", { text }) + event("turn_end", { text });
+        return (
+          start +
+          cue +
+          event("chunk", { text }) +
+          event("turn_end", { text, callout })
+        );
       return (
         start +
+        (i === 4 ? cue : "") +
         (intro ? event("chunk", { text: intro }) : "") +
+        (i === 2 ? cue : "") +
         event("punchline_start", { offset: intro.length }) +
         event("chunk", { text: line }) +
-        event("turn_end", { text: intro + line, punchline_start: intro.length })
+        event("turn_end", {
+          text: intro + line,
+          callout,
+          punchline_start: intro.length,
+        })
       );
     })
     .join("") +
@@ -75,6 +93,45 @@ async function checkCombat(page) {
     for (const anchor of document.querySelectorAll(".fighter-anchor")) {
       if (Math.abs(anchor.getBoundingClientRect().top - ground) > 2)
         problems.push("floating fighter");
+    }
+    // Exercise the widest word at its peak and at the top of its flight,
+    // even when the real cue has expired before the last viewport change.
+    for (const slot of document.querySelectorAll(".callout-slot")) {
+      const probe = document.createElement("span");
+      probe.className = "arcade-word";
+      probe.dataset.word = "OBJECTION!";
+      probe.textContent = "OBJECTION!";
+      probe.style.animation = "none";
+      slot.append(probe);
+      for (const [scale, rise] of [
+        [1.5, 0],
+        [1.2, 75],
+        [1, 80],
+      ]) {
+        probe.style.scale = String(scale);
+        probe.style.translate = `0 calc(-${rise} * var(--travel))`;
+        const bounds = probe.getBoundingClientRect();
+        const lane = slot.getBoundingClientRect();
+        if (
+          bounds.left < lane.left ||
+          bounds.right > lane.right ||
+          bounds.top < 0
+        )
+          problems.push("clipped callout");
+        for (const panel of document.querySelectorAll(
+          ".match-dialogue,.fighter-hud",
+        )) {
+          const box = panel.getBoundingClientRect();
+          if (
+            bounds.top < box.bottom &&
+            bounds.bottom > box.top &&
+            bounds.right > box.left &&
+            bounds.left < box.right
+          )
+            problems.push(`callout under ${panel.className}`);
+        }
+      }
+      probe.remove();
     }
     const nodes = [
       ...document.querySelectorAll(
@@ -374,17 +431,23 @@ for (const engineType of [webkit, chromium]) {
       new MutationObserver((records) => {
         for (const record of records)
           for (const node of record.addedNodes)
-            if (node.nodeType === 1 && node.matches(".arcade-word"))
+            if (
+              node.nodeType === 1 &&
+              node.isConnected &&
+              node.matches(".arcade-word")
+            )
               window.words.push(node.textContent);
       }).observe(document.querySelector("main"), {
         childList: true,
         subtree: true,
       });
       window.hits = [];
+      window.lunges = 0;
       window.recoils = 0;
       window.bursts = 0;
       document.addEventListener("animationstart", (event) => {
         if (event.animationName === "pixel-burst") window.bursts++;
+        if (event.animationName === "point-lunge") window.lunges++;
         if (event.animationName === "recoil") window.recoils++;
       });
       new MutationObserver((records) => {
@@ -469,17 +532,18 @@ for (const engineType of [webkit, chromium]) {
       ["TURN 6", "A", "The Economist idle", [100, 55]],
     ]);
     assert.deepEqual(await page.evaluate(() => window.words), [
+      "OBJECTION!",
       "COUNTER!",
       "BAM!",
-      "OBJECTION!",
+      "COUNTER!",
       "POW!",
       "MAX!",
       "POW!",
     ]);
     const effects = engineType === chromium ? 3 : 0;
     assert.deepEqual(
-      await page.evaluate(() => [window.recoils, window.bursts]),
-      [effects, effects],
+      await page.evaluate(() => [window.recoils, window.bursts, window.lunges]),
+      [effects, effects, effects],
     );
     assert.deepEqual(await meters(), [100, 65]);
     await layouts("vote", "dialog button");

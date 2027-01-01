@@ -11,6 +11,7 @@ export interface NetworkTurn {
   text: string;
   intent: string;
   complete: boolean;
+  callout?: { kind: "counter" | "objection"; offset: number };
   punchlineStart?: number;
 }
 
@@ -88,6 +89,22 @@ export function debateStream(fighterA: string, fighterB: string) {
         },
       };
     }
+    if (event === "callout_start") {
+      if (
+        current &&
+        completed >= 1 &&
+        !current.callout &&
+        (data.kind === "counter" || data.kind === "objection") &&
+        data.offset === current.text.length &&
+        (!current.text || /[.!?…。！？]\s*$/u.test(current.text))
+      ) {
+        current = {
+          ...current,
+          callout: { kind: data.kind, offset: current.text.length },
+        };
+      }
+      return;
+    }
     if (event === "punchline_start") {
       // Optional presentation cue. Ignore stray, repeated or misaligned metadata.
       if (
@@ -143,6 +160,18 @@ export function debateStream(fighterA: string, fighterB: string) {
     ) {
       delete turn.punchlineStart;
     }
+    const cue = data.callout;
+    if (
+      turn.callout &&
+      (!cue ||
+        typeof cue !== "object" ||
+        !("kind" in cue) ||
+        cue.kind !== turn.callout.kind ||
+        !("offset" in cue) ||
+        cue.offset !== turn.callout.offset ||
+        !turn.text.slice(turn.callout.offset).trim())
+    )
+      delete turn.callout;
     completed++;
     current = undefined;
     return { kind: "turn", turn };

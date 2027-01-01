@@ -273,7 +273,44 @@ button { min-height: 44px; min-width: 44px; touch-action: manipulation; }
   rotate: -5deg;
   animation: arcade-pop 220ms ease-out;
 }
-.arcade-word[data-word="COUNTER!"] { --edge: #ff4343; }
+.arcade-word:is([data-word="COUNTER!"],[data-word="OBJECTION!"]) {
+  --edge: #eab308;
+  --travel: min(1px, .1dvh);
+  font: italic 900 min(10.5cqw, 5dvh, 48px)/1 var(--font-mono);
+  letter-spacing: -.05em;
+  -webkit-text-stroke: .042em var(--edge);
+  text-shadow: 0 .104em black;
+  rotate: none;
+  animation: float-word 1500ms ease-out both;
+}
+.arcade-word[data-word="COUNTER!"] { --edge: #ff3c3c; }
+@media (max-width:1023px), (max-height:600px) {
+  .arcade-word:is([data-word="COUNTER!"],[data-word="OBJECTION!"]) {
+    --travel: .025dvh;
+  }
+}
+@media (max-width:1023px) and (min-height:501px), (max-width:479px) {
+  .arcade-word:is([data-word="COUNTER!"],[data-word="OBJECTION!"]) {
+    --travel: min(.018dvh,.2px);
+    font-size: min(10.5cqw, 4dvh, 40px);
+  }
+}
+@keyframes float-word {
+  from { opacity: 0; scale: .5; translate: 0 calc(50 * var(--travel)); }
+  20% { opacity: 1; scale: 1.5; }
+  80% { opacity: 1; scale: 1.2; }
+  to { opacity: 0; scale: 1; translate: 0 calc(-80 * var(--travel)); }
+}
+@keyframes point-lunge {
+  50% {
+    translate: var(--step) max(-10px,-1dvh);
+    scale: 1.15;
+    filter: brightness(1.5) drop-shadow(0 0 15px #ffffff80);
+  }
+}
+.stage-fighter { --step: min(40px, 3vw); }
+.stage-fighter:last-child { --step: max(-40px, -3vw); }
+.lunge .fighter-pose { animation: point-lunge 300ms ease-out; }
 .arcade-word:is([data-word="BAM!"],[data-word="POW!"]) { color: #ffe879; --edge: #ff4c27; rotate: 6deg; }
 .momentum-label .arcade-word {
   position: absolute;
@@ -294,12 +331,12 @@ button { min-height: 44px; min-width: 44px; touch-action: manipulation; }
   65% { scale: 1.05; }
   to { scale: 1; translate: 0; }
 }
-.combat[data-paused="true"] :is(.arcade-word,.hit), .combat[data-paused="true"] .hit::after { animation-play-state: paused; }
+.combat[data-paused="true"] :is(.arcade-word,.hit,.fighter-pose), .combat[data-paused="true"] .hit::after { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* Only the opponent moves. One animation per continuous hit state. */
+/* Only a marked impact recoils the opponent. */
 .stage-fighter { --recoil: clamp(-22px, -2vw, -8px); }
 .stage-fighter:last-child { --recoil: clamp(8px, 2vw, 22px); }
 @media (prefers-reduced-motion: no-preference) {

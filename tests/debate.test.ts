@@ -93,3 +93,35 @@ test("only an aligned cue after the opening pair can mark a reply", () => {
     accept("turn_end", { text: "🚗. No sale.", punchline_start: 4 }),
   ).toMatchObject({ turn: { punchlineStart: 4 } });
 });
+
+test("only a marked reply triggers a speaker cue, independently of intent and hits", () => {
+  const accept = debateStream("a", "b");
+  const callout = { kind: "objection", offset: 0 };
+  for (const [i, intent] of [
+    "opening",
+    "opening",
+    "counter",
+    "rebuttal",
+    "closing",
+    "closing",
+  ].entries()) {
+    accept("turn_start", { speaker_id: i % 2 ? "b" : "a", intent });
+    accept("callout_start", { kind: "other", offset: 0 });
+    accept("callout_start", { kind: "counter", offset: 1 });
+    if (i !== 2 && i !== 3) accept("callout_start", callout);
+    accept("punchline_start", { offset: 0 });
+    const text = "Answer!";
+    const update = accept("chunk", { text });
+    expect(update?.kind === "turn" && update.turn.callout).toEqual(
+      [1, 4, 5].includes(i) ? callout : undefined,
+    );
+    const end = accept("turn_end", {
+      text,
+      callout: i === 5 ? null : callout,
+      punchline_start: 0,
+    });
+    expect(end?.kind === "turn" && end.turn.callout).toEqual(
+      [1, 4].includes(i) ? callout : undefined,
+    );
+  }
+});
