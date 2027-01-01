@@ -42,6 +42,9 @@ async def stream_match(request: Request, match_id: str):
                         )
                     elif event_type == "chunk":
                         yield format_sse(ArenaEvent.CHUNK, {"text": data})
+                    elif event_type == "callout":
+                        metadata["callout"] = data
+                        yield format_sse(ArenaEvent.CALLOUT_START, data)
                     elif event_type == "punchline":
                         metadata["punchline_start"] = data
                         yield format_sse(ArenaEvent.PUNCHLINE_START, {"offset": data})

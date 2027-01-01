@@ -37,11 +37,11 @@ export function CombatStage({
   const isASpeaking = turn.speaker_id === fighterA.id;
 
   const turnWord =
-    turn.intent === "counter"
-      ? "COUNTER!"
-      : turn.intent === "rebuttal"
-        ? "OBJECTION!"
-        : null;
+    turn.callout && rawText.length > turn.callout.offset
+      ? turn.callout.kind === "counter"
+        ? "COUNTER!"
+        : "OBJECTION!"
+      : null;
   const impact = turn.intent === "closing" ? "POW!" : "BAM!";
   const speakerName = isASpeaking ? fighterA.name : fighterB.name;
   return (
@@ -55,7 +55,7 @@ export function CombatStage({
           return (
             <div
               key={fighter.id}
-              className={`stage-fighter ${landed && !active ? "hit" : ""}`}
+              className={`stage-fighter ${active && turnWord ? "lunge" : landed && !active ? "hit" : ""}`}
             >
               <div className="callout-slot">
                 {!isComplete && word && (
@@ -68,7 +68,7 @@ export function CombatStage({
                 origin={origins[i]}
                 paused={paused}
                 facing={fighter === fighterA ? "right" : "left"}
-                pointing={active && landed}
+                pointing={active && (!!turnWord || landed)}
                 verdict={verdict}
                 userVote={userVote}
               />

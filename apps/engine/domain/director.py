@@ -60,11 +60,18 @@ STRICT RULES:
 - Keep it punchy and dramatic. Maximum 60 words and 4 sentences per turn.
 - Speak directly to the audience or your opponent."""
 
+    if state.current_turn_count:
+        system_prompt += """
+- Optionally prefix ONE sentence that directly answers the opponent with
+  [[COUNTER]] for a counterargument or [[OBJECTION]] for a disputed premise.
+  Use neither for an ordinary reply. Never explain these markers."""
+
     if intent != TurnIntent.OPENING:
         system_prompt += """
 - Answer a specific claim from the last reply in your own voice.
 - If your final sentence delivers a sharp payoff to that claim, prefix
-  that sentence with [[HIT]] once. Otherwise omit the marker.
+  that sentence with [[HIT]] once, after any counter or objection marker.
+  Otherwise omit the hit marker.
 - Never explain the marker or include other stage directions."""
 
     user_prompt = f"""Topic: {state.topic}
@@ -80,18 +87,23 @@ Deliver your turn now."""
     return system_prompt, user_prompt
 
 
-# Only the potential final sentence needs buffering. Validate it before
-# emitting a cue so malformed output cannot trigger an irreversible hit.
-_MARKER = "[[HIT]]"
-# Hold incomplete marker prefixes across chunks. Release ordinary brackets
-# as soon as they stop matching, even if another marker could follow.
-_CANDIDATE = re.compile(r"\[{1,2}\s*(?:hit\b|(?:h|hi)?\Z)", re.I)
-_RESERVED = re.compile(r"\[{1,2}\s*hit\s*\]{1,2}|\[\[HIT\b|\[\[(?:H|HI)?$", re.I)
+# Stream the ordinary prefix. From the first potential cue, hold the suffix
+# until we can rule out duplicate cues and validate the final punchline.
+_WORDS = ("COUNTER", "OBJECTION", "HIT")
+_PARTS = "|".join(word[:i] for word in _WORDS for i in range(1, len(word)))
+_CANDIDATE = re.compile(
+    rf"\[{{1,2}}\s*(?:(?:{'|'.join(_WORDS)})\b|(?:{_PARTS})?\Z)", re.I
+)
+_RESERVED = re.compile(
+    rf"\[{{1,2}}\s*(?P<word>{'|'.join(_WORDS)})\b\s*\]{{0,2}}|\[\[\s*(?:{_PARTS})?$",
+    re.I,
+)
+_END = (".", "!", "?", "…", "。", "！", "？")
 
 
 async def dialogue(
-    chunks: AsyncIterable[str], eligible: bool
-) -> AsyncGenerator[tuple[str, str | int], None]:
+    chunks: AsyncIterable[str], eligible: bool, reply: bool = False
+) -> AsyncGenerator[tuple[str, str | int | dict[str, str | int]], None]:
     prefix = ""
     tail = ""
     async for chunk in chunks:
@@ -107,32 +119,48 @@ async def dialogue(
 
     if not tail:
         return
-    markers = list(_RESERVED.finditer(tail))
-    if eligible and len(markers) == 1 and markers[0].group() == _MARKER:
-        before, _, after = tail.partition(_MARKER)
-        line = after.strip()
-        intro = (prefix + before).lstrip()
-        if (
-            (
-                not intro
-                or intro.rstrip().endswith((".", "!", "?", "…", "。", "！", "？"))
-            )
-            and any(char.isalnum() for char in line)
-            and not re.search(r"[.!?。！？]\s+\S", line)
+
+    text = prefix
+    cursor = 0
+    cues: dict[str, list[tuple[int, str]]] = {"hit": [], "callout": []}
+    for marker in _RESERVED.finditer(tail):
+        text += tail[cursor : marker.start()]
+        cursor = marker.end()
+        while cursor < len(tail) and tail[cursor].isspace():
+            cursor += 1
+        if text and not text[-1].isspace() and text.endswith(_END):
+            text += " "
+        word = (marker.group("word") or "").upper()
+        if marker.group() == f"[[{word}]]":
+            cues["hit" if word == "HIT" else "callout"].append((len(text), word))
+    text = (text + tail[cursor:]).rstrip()
+    events = []
+    for kind, entries in cues.items():
+        if len(entries) != 1:
+            continue
+        pos, word = entries[0]
+        line = text[pos:]
+        if (pos and not text[:pos].rstrip().endswith(_END)) or not any(
+            char.isalnum() for char in re.split(r"[.!?。！？]\s+", line, 1)[0]
         ):
-            if intro and not intro[-1].isspace():
-                intro += " "
-            if extra := intro[len(prefix) :]:
-                yield "chunk", extra
-            # JS indexes strings in UTF-16 code units.
-            yield "punchline", len(intro.encode("utf-16-le")) // 2
-            yield "chunk", line
-            return
-    clean = _RESERVED.sub("", tail).rstrip()
-    if not prefix:
-        clean = clean.lstrip()
-    if clean:
-        yield "chunk", clean
+            continue
+        if kind == "hit" and eligible and not re.search(r"[.!?。！？]\s+\S", line):
+            events.append((pos, word))
+        elif kind == "callout" and reply:
+            events.append((pos, word))
+
+    emitted = len(prefix)
+    for pos, word in sorted(events):
+        if pos > emitted:
+            yield "chunk", text[emitted:pos]
+        emitted = pos
+        offset = len(text[:pos].encode("utf-16-le")) // 2
+        if word == "HIT":
+            yield "punchline", offset
+        else:
+            yield "callout", {"kind": word.lower(), "offset": offset}
+    if text[emitted:]:
+        yield "chunk", text[emitted:]
 
 
 async def execute_turn(state: MatchState) -> AsyncGenerator[tuple[str, Any], None]:
@@ -160,7 +188,9 @@ async def execute_turn(state: MatchState) -> AsyncGenerator[tuple[str, Any], Non
 
     full_text = ""
     chunks = llm.stream_generation(system_prompt, user_prompt)
-    async for kind, value in dialogue(chunks, intent != TurnIntent.OPENING):
+    async for kind, value in dialogue(
+        chunks, intent != TurnIntent.OPENING, state.current_turn_count > 0
+    ):
         if isinstance(value, str):
             full_text += value
         yield kind, value

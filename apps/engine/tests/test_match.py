@@ -52,7 +52,7 @@ class MatchTests(unittest.TestCase):
         async def generate(system, user):
             prompts.append((system, user))
             yield "🪙 Costs. [["
-            yield "HIT]] Pay up."
+            yield "OBJECTION]] [[HIT]] Pay up."
 
         with patch.object(llm, "stream_generation", generate):
             result = self.client.get("/api/stream/" + self.start())
@@ -63,7 +63,13 @@ class MatchTests(unittest.TestCase):
         self.assertNotIn("[[HIT]]", result.text)
         self.assertEqual(result.text.count("event: punchline_start"), 4)
         self.assertEqual(result.text.count('"punchline_start": 10'), 4)
-        self.assertEqual(result.text.count('"offset": 10'), 4)
+        self.assertEqual(result.text.count('"offset": 10'), 14)
+        self.assertEqual(result.text.count("event: callout_start"), 5)
+        self.assertEqual(["[[COUNTER]]" in s for s, _ in prompts], [False] + [True] * 5)
+        self.assertNotIn(
+            "[[OBJECTION]]",
+            result.text + str(self.judge.call_args) + "".join(u for _, u in prompts),
+        )
         self.judge.assert_awaited_once()
 
     def test_origins(self):
@@ -195,6 +201,46 @@ class MatchTests(unittest.TestCase):
 
 
 class DialogueTests(unittest.IsolatedAsyncioTestCase):
+    async def test_combined_cues(self):
+        for markers in ("[[COUNTER]] [[HIT]]", "[[HIT]][[COUNTER]]"):
+            text = f"🪙. {markers} Now!"
+            for split in range(len(text) + 1):
+
+                async def chunks():
+                    yield text[:split]
+                    yield text[split:]
+
+                events = [event async for event in dialogue(chunks(), True, True)]
+                self.assertEqual(
+                    events[-3:],
+                    [
+                        ("callout", {"kind": "counter", "offset": 4}),
+                        ("punchline", 4),
+                        ("chunk", "Now!"),
+                    ],
+                )
+                self.assertEqual(
+                    "".join(str(v) for k, v in events if k == "chunk"), "🪙. Now!"
+                )
+
+    async def test_independent_cues(self):
+        for raw, expected in [
+            ("[[COUNTER]] First. [[HIT]] Last!", ["callout", "punchline"]),
+            ("[[OBJECTION]] First. Second.", ["callout"]),
+            ("[[OBJECTION]] First. [[COUNTER]] [[HIT]] Last!", ["punchline"]),
+            ("Bad [[COUNTER]] position.", []),
+            ("Bad [[OBJ", []),
+            ("[[counter]] Wrong case.", []),
+        ]:
+
+            async def chunks():
+                for char in raw:
+                    yield char
+
+            events = [event async for event in dialogue(chunks(), True, True)]
+            self.assertEqual([k for k, v in events if k != "chunk"], expected)
+            self.assertNotIn("[[", str(events))
+
     async def test_split_marker(self):
         text = "  Look. [[HIT]]  Again!"
         for split in range(len(text) + 1):
