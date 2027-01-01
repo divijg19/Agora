@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { usePlaybackDelay } from "../../hooks/usePlaybackDelay";
 
 const lifetimes = {
   "COUNTER!": 1500,
@@ -15,17 +16,8 @@ export function Callout({
   word: keyof typeof lifetimes;
   paused: boolean;
 }) {
-  const remaining = useRef(lifetimes[word]);
   const [expired, setExpired] = useState(false);
-  useEffect(() => {
-    if (paused || expired) return;
-    const start = performance.now();
-    const timer = window.setTimeout(() => setExpired(true), remaining.current);
-    return () => {
-      clearTimeout(timer);
-      remaining.current -= performance.now() - start;
-    };
-  }, [paused, expired]);
+  usePlaybackDelay(!expired, paused, lifetimes[word], () => setExpired(true));
   if (expired) return null;
   return (
     <span className="arcade-word" data-word={word} aria-hidden="true">

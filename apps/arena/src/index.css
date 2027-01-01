@@ -332,3 +332,20 @@ button { min-height: 44px; min-width: 44px; touch-action: manipulation; }
   45% { opacity: 1; transform: scale(1.15); }
   100% { opacity: 0; transform: scale(1.8); }
 }
+
+.dialogue-text { overscroll-behavior: contain; overflow-anchor: none; }
+.jump-latest {
+  position: absolute;
+  z-index: 60;
+  left: .5rem;
+  bottom: .5rem;
+  width: min(11rem, 50% - 2.75rem);
+  height: max(44px, 3rem);
+  padding: 0 .3em;
+  border: 2px solid #ffcf53;
+  background: #0b1020;
+  color: #ffdd7d;
+  font: bold clamp(13px, 3vw, 16px)/1.15 var(--font-sans);
+  cursor: pointer;
+}
+.jump-latest:hover { background: #232b43; }

@@ -31,10 +31,11 @@ function event(name, data) {
 }
 // Deliver the verdict immediately to catch playback racing past buffered text.
 const opening = `Argument 1. ${"A long argument with multiple points. ".repeat(7).trim()}`;
+const closing = opening.replace("Argument 1.", "Argument 6.");
 const stream =
   ["opening", "opening", "counter", "rebuttal", "closing", "closing"]
     .map((intent, i) => {
-      const text = i === 0 ? opening : `Argument ${i + 1}.`;
+      const text = i === 0 ? opening : i === 5 ? closing : `Argument ${i + 1}.`;
       const marked = [2, 4, 5].includes(i);
       // A one-sentence closing can land on its very first character.
       const intro = i === 5 ? "" : `${text} `;
@@ -295,7 +296,45 @@ for (const engineType of [webkit, chromium]) {
     await button("RETRY MATCHUP").click();
     await page.locator(".combat .arena-board[data-ready]").waitFor();
     const scene = await page.locator(".combat .arena-board").elementHandle();
+    await page.setViewportSize({ width: 320, height: 480 });
+    const reader = page.locator(".dialogue-text");
+    const jump = button("Jump to latest");
+    const scrollBack = async () => {
+      await page.waitForFunction(() => {
+        const el = document.querySelector(".dialogue-text");
+        return el && el.scrollHeight - el.clientHeight > 16;
+      });
+      await reader.evaluate((el) => {
+        el.scrollTop = 0;
+      });
+      await jump.waitFor();
+    };
+    await scrollBack();
+    const initialText = await reader.textContent();
     await page.getByText(opening, { exact: true }).waitFor();
+    assert.ok(initialText.length < opening.length);
+    assert.equal(await reader.evaluate((el) => el.scrollTop), 0);
+    await button("Pause debate").click();
+    await button("Auto").click();
+    await button(/^RESUME$/i).click();
+    await page.waitForTimeout(1650);
+    assert.ok(await page.getByText("TURN 1", { exact: true }).isVisible());
+    await page.setViewportSize({ width: 568, height: 320 });
+    await checkCombat(page);
+    assert.equal(await reader.evaluate((el) => el.scrollTop), 0);
+    await button("Pause debate").click();
+    await button("Manual").click();
+    await button(/^RESUME$/i).click();
+    await jump.focus();
+    await page.keyboard.press("Enter");
+    await jump.waitFor({ state: "detached" });
+    assert.ok(
+      await reader.evaluate(
+        (el) =>
+          document.activeElement === el &&
+          el.scrollTop + el.clientHeight >= el.scrollHeight - 2,
+      ),
+    );
     for (const [width, height] of [...sizes, [768, 501], [1023, 700]]) {
       await page.setViewportSize({ width, height });
       await page.evaluate(() => {
@@ -378,9 +417,23 @@ for (const engineType of [webkit, chromium]) {
     await page.getByText("TURN 2", { exact: true }).waitFor();
     assert.equal(await page.locator(".combat").getAttribute("data-pan"), "2");
     await button("NEXT").click();
+    // Pause in the same frame as the impact. Multiple automation round trips
+    // can outlast the 800 ms word on busy WebKit runners.
+    await page.waitForFunction(() => {
+      if (!document.querySelector('[data-word="BAM!"]')) return false;
+      document.querySelector('button[aria-label="Pause debate"]').click();
+      return true;
+    });
+    await button(/^RESUME$/i).waitFor();
     await page.locator(".match-dialogue mark").waitFor();
     await page.getByText("COUNTER!", { exact: true }).waitFor();
-    await page.getByText("BAM!", { exact: true }).waitFor();
+    const hitWord = page.getByText("BAM!", { exact: true });
+    await hitWord.waitFor();
+    const pausedLine = await reader.textContent();
+    await page.waitForTimeout(900);
+    assert.equal(await hitWord.count(), 1);
+    assert.equal(await reader.textContent(), pausedLine);
+    await button(/^RESUME$/i).click();
     await checkCombat(page);
     for (const [width, height] of [...sizes, [768, 501], [1023, 700]]) {
       await page.setViewportSize({ width, height });
@@ -397,6 +450,16 @@ for (const engineType of [webkit, chromium]) {
     await button("Auto").click();
     await button(/^RESUME$/i).click();
     await page.getByText("TURN 6", { exact: true }).waitFor();
+    await page.setViewportSize({ width: 320, height: 480 });
+    await scrollBack();
+    await page.getByText(closing, { exact: true }).waitFor();
+    await page.waitForTimeout(1650);
+    assert.ok(await jump.isVisible());
+    assert.equal(await page.getByRole("dialog").count(), 0);
+    await reader.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    await jump.waitFor({ state: "detached" });
     await page.getByText(/cast your vote/i).waitFor();
     assert.equal(await scene.evaluate((node) => node.isConnected), true);
     assert.equal(await page.locator(".combat").getAttribute("data-pan"), null);

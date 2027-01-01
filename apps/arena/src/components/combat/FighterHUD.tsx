@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { FighterDef } from "../../../../../shared/fighter";
+import { usePlaybackDelay } from "../../hooks/usePlaybackDelay";
 import { Callout } from "./Callout";
 import {
   colorsForCharge,
@@ -9,14 +10,12 @@ import {
   STAGE_PROGRESSION,
 } from "./constants";
 
-function ChargeOrb({ charge }: { charge: number }) {
-  const [pulse, setPulse] = useState(false);
-  useEffect(() => {
-    if (!charge) return;
-    setPulse(true);
-    const timer = setTimeout(() => setPulse(false), 350);
-    return () => clearTimeout(timer);
-  }, [charge]);
+function ChargeOrb({ charge, paused }: { charge: number; paused: boolean }) {
+  const [settledCharge, setSettledCharge] = useState(0);
+  const pulse = settledCharge !== charge;
+  usePlaybackDelay(pulse ? charge : 0, paused, 350, () =>
+    setSettledCharge(charge),
+  );
   const colors = colorsForCharge(charge);
   const ratio = charge / 100;
   const stage = STAGE_PROGRESSION[Math.floor(charge / 10)];
@@ -301,7 +300,7 @@ export function FighterHUD({
             min={0}
             max={100}
           />
-          <ChargeOrb charge={charge} />
+          <ChargeOrb charge={charge} paused={paused} />
           <span
             aria-hidden
             className="momentum-label relative bg-black/85 text-white text-xs leading-none tabular-nums"
