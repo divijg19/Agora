@@ -1,6 +1,6 @@
 # Development
 
-Use Bun 1.5, Python 3.12 and uv. From the repository root:
+Use Node.js 24, Bun 1.5, Python 3.12 and uv. From the repository root:
 
 ```sh
 bun install --frozen-lockfile
@@ -13,11 +13,13 @@ Copy `apps/engine/.env.example` to `apps/engine/.env` if the file doesn't alread
 bun run qa
 bunx biome check shared tests package.json
 bun run --filter arena build
-bunx playwright install chromium --only-shell
+bunx playwright install chromium webkit --only-shell
 bun run test:browser
 bun run --filter web build
 docker build -t agora-engine apps/engine
 ```
+
+The browser suite uses Node’s native TypeScript support. Both local QA and browser CI typecheck the shared contracts and tests.
 
 Install Ruff and ty on PATH for local QA. `bun run test` runs Bun and Python tests without provider access. `bun run format` writes frontend fixes. Tests exercise the actual FastAPI routes with mocked model responses.
 

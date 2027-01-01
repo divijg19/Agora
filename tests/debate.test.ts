@@ -96,7 +96,7 @@ test("only an aligned cue after the opening pair can mark a reply", () => {
 
 test("only a marked reply triggers a speaker cue, independently of intent and hits", () => {
   const accept = debateStream("a", "b");
-  const callout = { kind: "objection", offset: 0 };
+  const callout = { kind: "objection", offset: 0 } as const;
   for (const [i, intent] of [
     "opening",
     "opening",
