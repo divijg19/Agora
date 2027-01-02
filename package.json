@@ -1,6 +1,6 @@
 {
   "name": "agora-monorepo",
-  "version": "0.10.14",
+  "version": "0.10.15",
   "private": true,
   "workspaces": [
     "apps/*"
@@ -12,7 +12,7 @@
     "dev:arena": "cd apps/arena && bun run dev",
     "dev:web": "cd apps/web && bun run dev",
     "lint": "bun lint:engine && bun lint:arena && bun lint:web",
-    "lint:engine": "cd apps/engine && uv run ruff check .",
+    "lint:engine": "cd apps/engine && uv run --locked ruff check .",
     "lint:arena": "cd apps/arena && bunx biome check .",
     "lint:web": "cd apps/web && bunx biome check .",
     "format": "bun format:arena && bun format:web",
@@ -20,20 +20,18 @@
     "format:web": "cd apps/web && bunx biome check --write . && bunx biome format --write .",
     "type:tests": "tsc -p tests/tsconfig.json",
     "type": "bun type:tests && bun type:engine && bun type:arena && bun type:web",
-    "type:engine": "cd apps/engine && uv run ty check .",
+    "type:engine": "cd apps/engine && uv run --locked ty check .",
     "type:arena": "cd apps/arena && bun type",
     "type:web": "cd apps/web && bun type",
     "test": "bun test tests && cd apps/engine && uv run --locked python -m unittest discover -s tests",
     "qa": "bun lint && bun type && bun run test"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
     "@types/bun": "1.5.0",
     "@types/node": "^26.6.12",
     "concurrently": "^10.1.0",
-    "playwright": "1.66.1"
-  },
-  "dependencies": {
-    "@biomejs/biome": "^2.6.12",
+    "playwright": "1.66.1",
     "typescript": "^7.1.2"
   }
 }

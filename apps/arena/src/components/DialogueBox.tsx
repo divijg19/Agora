@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import * as m from "framer-motion/m";
 import { memo, useLayoutEffect, useRef } from "react";
 
 import { ArgumentText } from "./ArgumentText";
@@ -28,7 +28,7 @@ const DialogueTail = memo(function DialogueTail({
   ];
 
   return (
-    <motion.svg
+    <m.svg
       aria-hidden="true"
       viewBox="0 0 48 36"
       className={`pointer-events-none absolute top-3 h-10 w-12 drop-shadow-[0_0_14px_rgba(0,0,0,0.6)] ${
@@ -59,7 +59,7 @@ const DialogueTail = memo(function DialogueTail({
       </defs>
       <polygon points="42,8 42,28 14,28 4,18 14,8" fill={bladeFill} />
       <g clipPath={`url(#${clipId})`}>
-        <motion.rect
+        <m.rect
           x="-12"
           y="6"
           width="14"
@@ -85,7 +85,7 @@ const DialogueTail = memo(function DialogueTail({
         strokeWidth="1.8"
         opacity="0.95"
       />
-    </motion.svg>
+    </m.svg>
   );
 });
 
@@ -181,7 +181,7 @@ export function DialogueBox({
             <ArgumentText text={rawText} start={punchlineStart} color={color} />
 
             {/* Elegant Cursor */}
-            <motion.span
+            <m.span
               animate={{ opacity: [1, 0] }}
               transition={{ repeat: Infinity, duration: 0.8 }}
               className="inline-block w-2 h-6 ml-2 align-middle bg-white"

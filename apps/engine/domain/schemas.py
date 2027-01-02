@@ -1,9 +1,9 @@
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class TurnIntent(str, Enum):
+class TurnIntent(StrEnum):
     OPENING = "opening"
     COUNTER = "counter"
     REBUTTAL = "rebuttal"

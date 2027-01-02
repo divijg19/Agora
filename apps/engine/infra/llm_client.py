@@ -2,15 +2,12 @@ import asyncio
 import json
 import os
 from collections.abc import AsyncGenerator
-from typing import TypeVar
 
 from dotenv import load_dotenv
 from openai import AsyncOpenAI
 from pydantic import BaseModel
 
 load_dotenv()
-
-T = TypeVar("T", bound=BaseModel)
 
 
 class AsyncLLMClient:
@@ -61,11 +58,11 @@ class AsyncLLMClient:
         if not finished:
             raise ValueError("Incomplete generation")
 
-    async def generate_structured(
+    async def generate_structured[T: BaseModel](
         self, system_prompt: str, prompt: str, response_model: type[T]
     ) -> T:
         """Ask for JSON and validate the returned verdict locally."""
-        example_dict = {key: "..." for key in response_model.model_fields.keys()}
+        example_dict = {key: "..." for key in response_model.model_fields}
         example_json = json.dumps(example_dict, indent=2)
 
         json_system_prompt = (

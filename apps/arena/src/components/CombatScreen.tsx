@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import * as m from "framer-motion/m";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { FighterDef } from "../../../../shared/fighter";
 import { useDebatePlayback } from "../hooks/useDebatePlayback";
@@ -113,7 +113,7 @@ export function CombatScreen({
   const isKO = !!userVote;
   const landed = hasLanded(turn, displayed.length);
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.35 }}
@@ -156,7 +156,7 @@ export function CombatScreen({
                 fighter={f}
                 right={f === fighterB}
                 active={turn.speaker_id === f.id}
-                attack={landed}
+                attack={!isComplete && landed}
                 paused={paused}
                 charge={charge}
                 defeated={isKO && verdict?.winner_id !== f.id}
@@ -193,6 +193,6 @@ export function CombatScreen({
           )}
         </>
       )}
-    </motion.div>
+    </m.div>
   );
 }

@@ -1,0 +1,186 @@
+.stage-fighter {
+  --inward: 1;
+}
+.stage-fighter:last-child {
+  --inward: -1;
+}
+
+/* Each fighter has a separate lane between the HUD or dialogue and their head. */
+.callout-slot {
+  position: absolute;
+  width: 100%;
+  bottom: 90%;
+  height: calc(var(--stage-top) + var(--sprite-height) * .1 - var(--cue-top, calc(5rem + 16px)));
+  container-type: size;
+  display: grid;
+  place-items: end center;
+  pointer-events: none;
+  z-index: 2;
+}
+.arcade-word {
+  display: grid;
+  grid-area: 1 / 1;
+  place-items: center;
+  white-space: nowrap;
+  font: italic 900 1rem/1 var(--font-mono);
+  letter-spacing: -.05em;
+  color: white;
+  paint-order: stroke fill;
+  animation-fill-mode: both;
+  animation-timing-function: ease-out;
+}
+.arcade-word.speech {
+  --edge: #eab308;
+  /* Allow for 1.5x overshoot, a slanted last letter and its shadow. */
+  --drift: calc(var(--inward) * clamp(0px, 50cqw - 75% - .3em, 80px));
+  --rise: clamp(0px, 100cqh - 1.7em, 130px);
+  font-size: min(10.7cqw, 35cqh, 48px);
+  -webkit-text-stroke: .08em var(--edge);
+  text-shadow: 0 .104em #090414, 0 .13em .12em #090414;
+  translate: var(--drift) -.5em;
+  animation-name: float-word;
+}
+.arcade-word[data-word="COUNTER!"] { --edge: #ff3c3c; }
+@keyframes float-word {
+  from { opacity: 0; scale: .5; translate: 0 -.45em; }
+  20% { opacity: 1; scale: 1.5; translate: var(--drift) calc(-.45em - var(--rise) * .32); }
+  80% { opacity: 1; scale: 1.2; translate: var(--drift) calc(-.45em - var(--rise) * .9); }
+  to { opacity: 0; scale: 1; translate: var(--drift) calc(-.45em - var(--rise)); }
+}
+
+/* The lettering, ink silhouette and two-tone burst scale as one piece. */
+.arcade-word.impact {
+  --flare: #ffae18;
+  --ink: #9d250b;
+  --size: min(69cqw, 140cqh, 204px);
+  width: var(--size);
+  aspect-ratio: 2.2;
+  font: italic 1000 calc(var(--size) * .245)/1 var(--font-sans);
+  letter-spacing: -.065em;
+  -webkit-text-stroke: .15em #180b25;
+  text-shadow: .035em .11em #180b25;
+  filter: drop-shadow(0 .07em #160820);
+  isolation: isolate;
+  rotate: calc(-7deg * var(--inward));
+  translate: 0 -20%;
+  animation-name: impact-pop;
+}
+.arcade-word[data-word="POW!"] {
+  --size: min(80cqw, 150cqh, 264px);
+  --flare: #ff3921;
+  --ink: #8a0920;
+  color: #fff59b;
+}
+.arcade-word.impact::before,
+.arcade-word.impact::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #150820;
+  clip-path: polygon(0 36%, 21% 37%, 9% 5%, 37% 23%, 39% 0, 52% 18%, 77% 1%, 73% 25%, 99% 14%, 84% 44%, 100% 67%, 75% 64%, 83% 96%, 59% 78%, 50% 100%, 41% 80%, 18% 98%, 24% 71%, 1% 79%, 16% 54%);
+}
+.arcade-word.impact::after {
+  scale: .91;
+  background: radial-gradient(ellipse, #fffacd 15%, #ffdc32 42%, var(--flare) 45% 60%, var(--ink) 64%);
+}
+@keyframes impact-pop {
+  from { scale: .3; opacity: 0; }
+  16% { scale: 1.1; opacity: 1; }
+  33% { scale: .94; }
+  50%, 78% { scale: 1; opacity: 1; }
+  to { scale: .8; opacity: 0; }
+}
+
+/* The action pivot stays on the floor. Mirroring belongs to the inner pose. */
+.fighter-action { height: 100%; transform-origin: top center; }
+.lunge .fighter-action {
+  scale: 1.15;
+  filter: brightness(1.5) drop-shadow(0 0 15px #ffffff80);
+  animation: point-lunge 300ms ease-out;
+}
+@keyframes point-lunge {
+  from { scale: 1; }
+  50% { translate: calc(var(--inward) * min(40px, 4vw)) max(-10px,-1.5dvh); }
+}
+.hit .fighter-action {
+  animation: recoil 400ms linear, stun 800ms ease-out;
+}
+@keyframes recoil {
+  0%, 40% { translate: calc(var(--inward) * max(-10px,-2vw)); }
+  20%, 60% { translate: calc(var(--inward) * min(10px,2vw)); }
+  80% { translate: calc(var(--inward) * -4px); }
+}
+@keyframes stun {
+  0%, 50% { filter: brightness(1.6) sepia(1) hue-rotate(-50deg) saturate(7); }
+  to { filter: none; }
+}
+.hit::after {
+  content: "";
+  position: absolute;
+  top: 39%;
+  left: 50%;
+  width: 1em;
+  height: 1em;
+  font-size: clamp(4px, .6vw, 9px);
+  background: white;
+  box-shadow:
+    0 -2em white, 0 2em white, 2em 0 white, -2em 0 white,
+    -2em -2em #ffcf38, 2em -2em #ffcf38, -2em 2em #ffcf38, 2em 2em #ffcf38,
+    -4em -1em #ff6827, 4em 1em #ff6827, -1em 4em #ff6827, 1em -4em #ff6827;
+  opacity: 0;
+  pointer-events: none;
+  animation: pixel-burst 320ms steps(6);
+}
+@keyframes pixel-burst {
+  0% { opacity: 1; transform: scale(.3); }
+  45% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 0; transform: scale(1.8); }
+}
+
+.fighter-hud .fighter-name { line-height: 1; padding-block: 2px; }
+.charge-orb[data-full="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 2px solid #ffe378;
+  border-radius: 50%;
+  box-shadow: 0 0 9px #ffad21, inset 0 0 5px #fff595;
+  animation: gold-flare 550ms ease-out;
+}
+@keyframes gold-flare {
+  24% { scale: 1.23; box-shadow: 0 0 16px 4px #ffcf43, inset 0 0 12px #fffbd4; }
+}
+.arcade-word.charge {
+  position: absolute;
+  top: 1.75rem;
+  left: calc(100% + 8px);
+  color: #ffea60;
+  font: italic 1000 min(1rem, 4vw)/1 var(--font-sans);
+  -webkit-text-stroke: .16em #3e1320;
+  text-shadow: 0 .12em #a33a13, 0 0 .35em #ff9418;
+  transform-origin: center left;
+  animation-name: max-spring;
+}
+@media (max-width: 767px), (max-height: 500px) {
+  .arcade-word.charge { top: calc(1rem + 8px); }
+}
+[dir="rtl"] .arcade-word.charge {
+  right: calc(100% + 8px);
+  left: auto;
+  transform-origin: center right;
+}
+@keyframes max-spring {
+  from { scale: .25; opacity: 0; }
+  16% { scale: 1.2; opacity: 1; }
+  28% { scale: .92; }
+  42%, 80% { scale: 1; opacity: 1; }
+  to { opacity: 0; }
+}
+
+.combat[data-paused="true"] :is(.arcade-word, .fighter-action),
+.combat[data-paused="true"] .charge-orb::after,
+.combat[data-paused="true"] .hit::after { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .hit:has(.impact) .fighter-action { filter: brightness(1.6) sepia(1) hue-rotate(-50deg) saturate(7); }
+}

@@ -1,12 +1,11 @@
 import json
 from pathlib import Path
-from typing import Any, cast
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from starlette.middleware import Middleware
 
-from api.health import APP_VERSION, router as health_router
+from api.health import APP_VERSION
+from api.health import router as health_router
 from api.routes import router as api_router
 from api.stream import router as stream_router
 
@@ -23,18 +22,12 @@ def _cors_origins() -> list[str]:
     ]
 
 
-app = FastAPI(
-    title="Agora Engine",
-    version=APP_VERSION,
-    middleware=[
-        Middleware(
-            cast(Any, CORSMiddleware),
-            allow_origins=_cors_origins(),
-            allow_credentials=False,
-            allow_methods=["GET", "HEAD", "POST"],
-            allow_headers=["Content-Type"],
-        )
-    ],
+app = FastAPI(title="Agora Engine", version=APP_VERSION)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_cors_origins(),
+    allow_methods=["GET", "HEAD", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 app.include_router(health_router)
