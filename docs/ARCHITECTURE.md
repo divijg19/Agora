@@ -30,7 +30,9 @@ After the opening pair, each generation can mark one final sentence. The directo
 
 From the second turn, a fighter may mark one sentence with [[COUNTER]] or [[OBJECTION]]. Its first character triggers the floating word and pointing lunge independently of any hit. Unmarked replies have no callout, regardless of intent.
 
-The first visible character of a punchline triggers the highlight and the opponent's reaction. The HUD derives momentum from playback progress. Each completed argument adds 10 percentage points to its speaker and each visible punchline adds 35, capped at 100. Neither the reaction nor the meter affects judging.
+The first visible character of a punchline triggers the highlight and the opponent's reaction. The speaker holds the lit pointing pose through the exchange. On impact the opponent flashes red and shakes under an amber BAM! on replies or a larger red-and-gold POW! on closings. Each fighter has a separate area for these effects above the sprite.
+
+The HUD derives momentum from playback progress. Each completed argument adds 10 percentage points to its speaker and each visible punchline adds 35, capped at 100. At full charge MAX! springs out beside the orb, leaving a gold rim and the numeric reading visible. The verdict depends only on the debate.
 
 ## Engine internals
 

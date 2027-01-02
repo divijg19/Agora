@@ -82,10 +82,10 @@ jobs:
         run: uv sync --locked
 
       - name: Ruff check
-        run: uv run --with "ruff==0.14.10" ruff check .
+        run: uv run --locked ruff check .
 
       - name: Ty check
-        run: uv run --with ty ty check .
+        run: uv run --locked ty check .
 
       - name: Test match lifecycle
         run: uv run --locked python -m unittest discover -s tests

@@ -1,9 +1,9 @@
 import json
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 
-class ArenaEvent(str, Enum):
+class ArenaEvent(StrEnum):
     TURN_START = "turn_start"
     CALLOUT_START = "callout_start"
     PUNCHLINE_START = "punchline_start"

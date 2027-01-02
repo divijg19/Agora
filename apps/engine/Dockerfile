@@ -7,7 +7,8 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev --no-cache
 
-COPY . .
+# Keep source readable by the runtime user even with a restrictive checkout umask.
+COPY --chmod=u=rwX,go=rX . .
 
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 USER 65534:65534

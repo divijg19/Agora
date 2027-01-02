@@ -1,27 +1,34 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { usePlaybackDelay } from "../../hooks/usePlaybackDelay";
+import "./callouts.css";
 
-const lifetimes = {
-  "COUNTER!": 1500,
-  "OBJECTION!": 1500,
-  "BAM!": 800,
-  "POW!": 800,
-  "MAX!": 1200,
+const effects = {
+  "COUNTER!": { variant: "speech", duration: 1500 },
+  "OBJECTION!": { variant: "speech", duration: 1500 },
+  "BAM!": { variant: "impact", duration: 800 },
+  "POW!": { variant: "impact", duration: 950 },
+  "MAX!": { variant: "charge", duration: 1200 },
 };
 
-export function Callout({
+export const Callout = memo(function Callout({
   word,
   paused,
 }: {
-  word: keyof typeof lifetimes;
+  word: keyof typeof effects;
   paused: boolean;
 }) {
+  const { variant, duration } = effects[word];
   const [expired, setExpired] = useState(false);
-  usePlaybackDelay(!expired, paused, lifetimes[word], () => setExpired(true));
+  usePlaybackDelay(!expired, paused, duration, () => setExpired(true));
   if (expired) return null;
   return (
-    <span className="arcade-word" data-word={word} aria-hidden="true">
+    <span
+      className={`arcade-word ${variant}`}
+      data-word={word}
+      aria-hidden="true"
+      style={{ animationDuration: `${duration}ms` }}
+    >
       {word}
     </span>
   );
-}
+});

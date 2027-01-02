@@ -1,5 +1,3 @@
-from typing import Dict
-
 from pydantic import BaseModel
 
 SPRITE_BASE = "/sprites"
@@ -13,10 +11,10 @@ class Persona(BaseModel):
     strategy: str
     weakness: str
     color: str
-    animations: Dict[str, str]
+    animations: dict[str, str]
 
 
-def get_sprite_animations(name: str) -> Dict[str, str]:
+def get_sprite_animations(name: str) -> dict[str, str]:
     base = f"{SPRITE_BASE}/{name}"
     idle = f"{base}/{name}_Idle.gif"
     pointing = f"{base}/{name}_Pointing.gif"
@@ -29,7 +27,7 @@ def get_sprite_animations(name: str) -> Dict[str, str]:
     }
 
 
-ROSTER: Dict[str, Persona] = {
+ROSTER: dict[str, Persona] = {
     "economist": Persona(
         id="economist",
         name="The Economist",

@@ -21,6 +21,6 @@ docker build -t agora-engine apps/engine
 
 The browser suite uses Node’s native TypeScript support. Both local QA and browser CI typecheck the shared contracts and tests.
 
-Install Ruff and ty on PATH for local QA. `bun run test` runs Bun and Python tests without provider access. `bun run format` writes frontend fixes. Tests exercise the actual FastAPI routes with mocked model responses.
+The engine lockfile includes Ruff and ty for local QA and CI. `bun run test` runs Bun and Python tests without provider access. `bun run format` writes frontend fixes. Tests exercise the actual FastAPI routes with mocked model responses.
 
 Root `package.json` owns the release version. Mirror it in `apps/engine/pyproject.toml` and run `uv lock --project apps/engine`. CI checks the mirror because the Docker build only receives `apps/engine`.

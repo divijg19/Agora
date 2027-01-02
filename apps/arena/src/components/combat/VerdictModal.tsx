@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import * as m from "framer-motion/m";
 import { useEffect, useState } from "react";
 import type { FighterDef } from "../../../../../shared/fighter";
 import type { MatchVerdict, NetworkTurn } from "../../hooks/useEngineStream";
@@ -66,7 +66,7 @@ export function VerdictModal({
               {!verdict || (!userVote && !showVotePrompt) ? (
                 <div className="min-h-full flex flex-col items-center justify-center py-8 text-center">
                   <div className="mb-8 flex flex-col items-center gap-4">
-                    <motion.div
+                    <m.div
                       animate={{ y: [0, -10, 0] }}
                       transition={{
                         repeat: Infinity,
@@ -76,7 +76,7 @@ export function VerdictModal({
                       className="text-7xl md:text-8xl drop-shadow-[0_0_30px_rgba(253,186,116,0.75)]"
                     >
                       ⚖️
-                    </motion.div>
+                    </m.div>
                     <h2 className="text-3xl md:text-4xl text-white font-black tracking-[0.45em] uppercase drop-shadow-lg">
                       SILENCE
                     </h2>
@@ -101,7 +101,7 @@ export function VerdictModal({
                   </p>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
-                    <motion.button
+                    <m.button
                       type="button"
                       onClick={() => setUserVote(fighterA.id)}
                       whileHover={{ scale: 1.05, y: -5 }}
@@ -124,8 +124,8 @@ export function VerdictModal({
                       <span className="text-xl font-bold uppercase">
                         {fighterA.name}
                       </span>
-                    </motion.button>
-                    <motion.button
+                    </m.button>
+                    <m.button
                       type="button"
                       onClick={() => setUserVote(fighterB.id)}
                       whileHover={{ scale: 1.05, y: -5 }}
@@ -148,7 +148,7 @@ export function VerdictModal({
                       <span className="text-xl font-bold uppercase">
                         {fighterB.name}
                       </span>
-                    </motion.button>
+                    </m.button>
                   </div>
                 </div>
               ) : userVote ? (

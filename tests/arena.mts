@@ -108,7 +108,7 @@ const stream =
 async function checkCombat(page: Page) {
   await checkStage(page);
   const errors = await page.evaluate(() => {
-    const problems = [];
+    const problems: unknown[] = [];
     const board = document
       .querySelector(".combat .arena-board")
       ?.getBoundingClientRect();
@@ -118,45 +118,80 @@ async function checkCombat(page: Page) {
       if (Math.abs(anchor.getBoundingClientRect().top - ground) > 2)
         problems.push("floating fighter");
     }
-    // Exercise the widest word at its peak and at the top of its flight,
-    // even when the real cue has expired before the last viewport change.
-    for (const slot of document.querySelectorAll(".callout-slot")) {
+    // Sample the real animations at peak scale, mid-flight and expiry.
+    // Exercise both sides, including the mirrored HUD and rotated burst.
+    const panels = Array.from(
+      document.querySelectorAll(".match-dialogue,.match-topic,main button"),
+      (node) => node.getBoundingClientRect(),
+    );
+    const probeWord = (
+      slot: Element,
+      word: string,
+      variant: string,
+      obstacles: DOMRect[],
+    ) => {
+      const lane = slot.getBoundingClientRect();
       const probe = document.createElement("span");
-      probe.className = "arcade-word";
-      probe.dataset.word = "OBJECTION!";
-      probe.textContent = "OBJECTION!";
-      probe.style.animation = "none";
+      probe.className = `arcade-word ${variant}`;
+      probe.dataset.word = word;
+      probe.textContent = word;
+      probe.style.animationDuration = "1000ms";
+      probe.style.animationPlayState = "paused";
       slot.append(probe);
-      for (const [scale, rise] of [
-        [1.5, 0],
-        [1.2, 75],
-        [1, 80],
-      ]) {
-        probe.style.scale = String(scale);
-        probe.style.translate = `0 calc(-${rise} * var(--travel))`;
-        const bounds = probe.getBoundingClientRect();
-        const lane = slot.getBoundingClientRect();
+      const [animation] = probe.getAnimations();
+      let firstTop = 0;
+      for (const t of animation ? [0, 160, 200, 500, 800, 1000] : [0]) {
+        if (animation) animation.currentTime = t;
+        const box = probe.getBoundingClientRect();
+        if (!t) firstTop = box.top;
         if (
-          bounds.left < lane.left ||
-          bounds.right > lane.right ||
-          bounds.top < 0
+          t === 1000 &&
+          variant === "speech" &&
+          firstTop - box.top < Math.min(100, lane.height * 0.3)
         )
-          problems.push("clipped callout");
-        for (const panel of document.querySelectorAll(
-          ".match-dialogue,.fighter-hud",
-        )) {
-          const box = panel.getBoundingClientRect();
+          problems.push([
+            word,
+            "short flight",
+            firstTop - box.top,
+            lane.height,
+          ]);
+        if (
+          box.left < -1 ||
+          box.right > innerWidth + 1 ||
+          box.top < 0 ||
+          box.bottom > innerHeight ||
+          (variant !== "charge" &&
+            (box.left < lane.left - 1 || box.right > lane.right + 1))
+        )
+          problems.push([word, "clipped", t, box.toJSON()]);
+        for (const panel of obstacles) {
           if (
-            bounds.top < box.bottom &&
-            bounds.bottom > box.top &&
-            bounds.right > box.left &&
-            bounds.left < box.right
+            box.top < panel.bottom &&
+            box.bottom > panel.top &&
+            box.right > panel.left &&
+            box.left < panel.right
           )
-            problems.push(`callout under ${panel.className}`);
+            problems.push([word, "overlap", t, box.toJSON(), panel.toJSON()]);
         }
       }
       probe.remove();
+    };
+    const boxes = (selector: string) => [
+      ...panels,
+      ...Array.from(document.querySelectorAll(selector), (el) =>
+        el.getBoundingClientRect(),
+      ),
+    ];
+    const obstacles = boxes(".fighter-hud");
+    for (const slot of document.querySelectorAll(".callout-slot")) {
+      for (const word of ["OBJECTION!", "COUNTER!"])
+        probeWord(slot, word, "speech", obstacles);
+      for (const word of ["BAM!", "POW!"])
+        probeWord(slot, word, "impact", obstacles);
     }
+    const labels = boxes(".fighter-name,.momentum-label,.charge-orb");
+    for (const meter of document.querySelectorAll(".momentum"))
+      probeWord(meter, "MAX!", "charge", labels);
     const nodes = [
       ...document.querySelectorAll(
         ".match-dialogue,.fighter-hud,.match-topic,.callout-slot .arcade-word,main button",
@@ -429,16 +464,15 @@ for (const engineType of [webkit, chromium]) {
           el.scrollTop + el.clientHeight >= el.scrollHeight - 2,
       ),
     );
-    for (const [width, height] of combatSizes) {
-      await page.setViewportSize({ width, height });
-      await page.evaluate(() => {
-        document.documentElement.style.fontSize = "125%";
-      });
-      await checkCombat(page);
+    for (const fontSize of ["125%", ""]) {
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = size;
+      }, fontSize);
+      for (const [width, height] of combatSizes) {
+        await page.setViewportSize({ width, height });
+        await checkCombat(page);
+      }
     }
-    await page.evaluate(() => {
-      document.documentElement.style.fontSize = "";
-    });
     await button("Pause debate").focus();
     await button("Pause debate").click();
     await layouts("pause", "dialog button");
@@ -542,22 +576,27 @@ for (const engineType of [webkit, chromium]) {
     await page.getByText("COUNTER!", { exact: true }).waitFor();
     const hitWord = page.getByText("BAM!", { exact: true });
     await hitWord.waitFor();
+    const flight = () =>
+      hitWord.evaluate((el) => el.getAnimations()[0]?.currentTime ?? null);
+    const frozen = await flight();
+    if (engineType === chromium) assert.equal(typeof frozen, "number");
+    else assert.equal(frozen, null);
     const pausedLine = await reader.textContent();
     await page.waitForTimeout(900);
     assert.equal(await hitWord.count(), 1);
+    assert.equal(await flight(), frozen);
     assert.equal(await reader.textContent(), pausedLine);
     await button(/^RESUME$/i).click();
     await checkCombat(page);
-    for (const [width, height] of combatSizes) {
-      await page.setViewportSize({ width, height });
-      await page.evaluate(() => {
-        document.documentElement.style.fontSize = "125%";
-      });
-      await checkCombat(page);
+    for (const fontSize of ["125%", ""]) {
+      await page.evaluate((size) => {
+        document.documentElement.style.fontSize = size;
+      }, fontSize);
+      for (const [width, height] of combatSizes) {
+        await page.setViewportSize({ width, height });
+        await checkCombat(page);
+      }
     }
-    await page.evaluate(() => {
-      document.documentElement.style.fontSize = "";
-    });
     await button("Pause debate").focus();
     await button("Pause debate").click();
     await button("Auto").click();
@@ -596,6 +635,20 @@ for (const engineType of [webkit, chromium]) {
       [effects, effects, effects],
     );
     assert.deepEqual(await meters(), [100, 65]);
+    const full = page.locator('.momentum:has(.charge-orb[data-full="true"])');
+    assert.equal(await full.locator(".momentum-label").textContent(), "100%");
+    assert.equal(
+      await full
+        .locator(".charge-orb")
+        .evaluate((el) => getComputedStyle(el, "::after").borderTopColor),
+      "rgb(255, 227, 120)",
+    );
+    assert.equal(
+      await page
+        .locator(".arcade-word,.stage-fighter.hit,.stage-fighter.lunge")
+        .count(),
+      0,
+    );
     await layouts("vote", "dialog button");
     await button(/economist/i).click();
     assert.equal(

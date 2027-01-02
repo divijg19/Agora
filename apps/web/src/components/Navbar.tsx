@@ -1,33 +1,26 @@
 "use client";
 
-import { motion, useMotionValueEvent, useScroll } from "framer-motion";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { urls } from "@/lib/endpoints";
 
 export function Navbar() {
-  const { scrollY } = useScroll();
   const [hidden, setHidden] = useState(false);
-
-  useMotionValueEvent(scrollY, "change", (latest) => {
-    const previous = scrollY.getPrevious();
-    if (previous && latest > previous && latest > 150) {
-      setHidden(true);
-    } else {
-      setHidden(false);
+  useEffect(() => {
+    let previous = window.scrollY;
+    function onScroll() {
+      const current = window.scrollY;
+      if (current !== previous) setHidden(current > 150 && current > previous);
+      previous = current;
     }
-  });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   return (
-    <motion.nav
-      variants={{
-        visible: { y: 0 },
-        hidden: { y: "-150%" },
-      }}
-      onFocusCapture={() => setHidden(false)}
-      animate={hidden ? "hidden" : "visible"}
-      transition={{ duration: 0.35, ease: "easeInOut" }}
-      className="fixed top-6 left-1/2 -translate-x-1/2 w-[90%] max-w-4xl z-50 flex items-center justify-between px-3 sm:px-8 py-2 sm:py-4 rounded-full bg-black/60 backdrop-blur-md border border-white/10 shadow-[0_0_30px_rgba(0,0,0,0.5)]"
+    <nav
+      data-hidden={hidden}
+      className="motion-safe:transition-transform duration-350 ease-in-out data-[hidden=true]:not-focus-within:-translate-y-[150%] fixed top-6 left-1/2 -translate-x-1/2 w-[90%] max-w-4xl z-50 flex items-center justify-between px-3 sm:px-8 py-2 sm:py-4 rounded-full bg-black/60 backdrop-blur-md border border-white/10 shadow-[0_0_30px_rgba(0,0,0,0.5)]"
     >
       <div className="font-black italic text-lg sm:text-2xl tracking-tighter">
         AGORA
@@ -52,6 +45,6 @@ export function Navbar() {
           ENTER ARENA
         </a>
       </div>
-    </motion.nav>
+    </nav>
   );
 }

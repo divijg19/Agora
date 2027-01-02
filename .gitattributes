@@ -1,2 +1,5 @@
-*.ts linguist-generated
-*.tsx linguist-generated
+# Exclude TypeScript from GitHub language statistics.
+*.ts  -linguist-detectable
+*.tsx -linguist-detectable
+*.mts -linguist-detectable
+*.cts -linguist-detectable

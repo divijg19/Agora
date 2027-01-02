@@ -2,7 +2,7 @@ import asyncio
 import uuid
 
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from domain.personas import ROSTER
 from domain.schemas import MatchState

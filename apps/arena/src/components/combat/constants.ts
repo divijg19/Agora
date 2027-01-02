@@ -1,78 +1,47 @@
 import type { FighterDef } from "../../../../../shared/fighter";
 
-export const ORB_FLAME_TONGUES: Array<{
-  id: string;
-  className: string;
-  delay: string;
-  duration: string;
-}> = [
+export const ORB_FLAME_TONGUES = [
   {
     id: "north-west",
     className: "left-[12%] top-[16%] h-[42%] w-[12%] rotate-[-22deg]",
-    delay: "0s",
-    duration: "1.8s",
+    delay: 0,
   },
   {
     id: "north",
     className: "left-[34%] top-[6%] h-[58%] w-[14%] rotate-[-8deg]",
-    delay: "0.16s",
-    duration: "1.55s",
+    delay: 0.16,
   },
   {
     id: "south",
     className: "right-[34%] top-[6%] h-[58%] w-[14%] rotate-[8deg]",
-    delay: "0.28s",
-    duration: "1.55s",
+    delay: 0.28,
   },
   {
     id: "north-east",
     className: "right-[12%] top-[16%] h-[42%] w-[12%] rotate-[22deg]",
-    delay: "0.42s",
-    duration: "1.8s",
+    delay: 0.42,
   },
-];
+] as const;
 
 export const ORB_INNER_FLAMES = [
   {
     id: "inner-left",
     className: "left-[8%] top-[20%] h-[35%] w-[10%] rotate-[-15deg]",
-    delay: "0.05s",
-    duration: "2.2s",
+    delay: 0.05,
   },
   {
     id: "inner-center",
     className: "left-[40%] top-[10%] h-[48%] w-[10%] rotate-[0deg]",
-    delay: "0.2s",
-    duration: "2.0s",
+    delay: 0.2,
   },
   {
     id: "inner-right",
     className: "right-[8%] top-[20%] h-[35%] w-[10%] rotate-[15deg]",
-    delay: "0.35s",
-    duration: "2.2s",
+    delay: 0.35,
   },
 ] as const;
 
-export const STAGE_PROGRESSION = [
-  { speedMult: 1.0, opacityMult: 0.8, scaleMult: 0.9 },
-  { speedMult: 1.02, opacityMult: 0.82, scaleMult: 0.92 },
-  { speedMult: 1.04, opacityMult: 0.84, scaleMult: 0.94 },
-  { speedMult: 1.06, opacityMult: 0.86, scaleMult: 0.96 },
-  { speedMult: 1.08, opacityMult: 0.88, scaleMult: 0.98 },
-  { speedMult: 1.1, opacityMult: 0.9, scaleMult: 1.0 },
-  { speedMult: 1.12, opacityMult: 0.92, scaleMult: 1.02 },
-  { speedMult: 1.14, opacityMult: 0.94, scaleMult: 1.04 },
-  { speedMult: 1.16, opacityMult: 0.96, scaleMult: 1.06 },
-  { speedMult: 1.18, opacityMult: 0.98, scaleMult: 1.08 },
-  { speedMult: 1.2, opacityMult: 1.0, scaleMult: 1.1 },
-] as const;
-
 export function getVotePortraitFrame(fighter: FighterDef, isMirrored = false) {
-  const spriteFolder = fighter.id.charAt(0).toUpperCase() + fighter.id.slice(1);
-  const idleHeadshot =
-    fighter.animations?.idle ??
-    `/sprites/${spriteFolder}/${spriteFolder}_Idle.gif`;
-
   const isEconomist = fighter.id === "economist";
   const isDoomer = fighter.id === "doomer";
 
@@ -96,7 +65,12 @@ export function getVotePortraitFrame(fighter: FighterDef, isMirrored = false) {
         ? "2.5%"
         : "3.0%";
 
-  return { idleHeadshot, topOffset, horizontalOffset, isMirrored };
+  return {
+    idleHeadshot: fighter.animations.idle,
+    topOffset,
+    horizontalOffset,
+    isMirrored,
+  };
 }
 
 type RGB = [number, number, number];

@@ -141,12 +141,12 @@ async def dialogue(
         pos, word = entries[0]
         line = text[pos:]
         if (pos and not text[:pos].rstrip().endswith(_END)) or not any(
-            char.isalnum() for char in re.split(r"[.!?。！？]\s+", line, 1)[0]
+            char.isalnum() for char in re.split(r"[.!?。！？]\s+", line, maxsplit=1)[0]
         ):
             continue
-        if kind == "hit" and eligible and not re.search(r"[.!?。！？]\s+\S", line):
-            events.append((pos, word))
-        elif kind == "callout" and reply:
+        if (kind == "callout" and reply) or (
+            kind == "hit" and eligible and not re.search(r"[.!?。！？]\s+\S", line)
+        ):
             events.append((pos, word))
 
     emitted = len(prefix)

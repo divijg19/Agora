@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import * as m from "framer-motion/m";
 import { memo, useLayoutEffect, useRef } from "react";
 import type { FighterDef } from "../../../../shared/fighter";
 import type { MatchVerdict } from "../hooks/useEngineStream";
@@ -62,24 +62,26 @@ export const FighterSprite = memo(function FighterSprite({
       }
     : {
         scale: isActive ? 1 : 0.95,
-        filter: isActive ? "brightness(1)" : "brightness(.7) grayscale(.35)",
+        filter: isActive ? "brightness(1)" : "brightness(.5) grayscale(.5)",
       };
 
   return (
     <div ref={anchor} className="fighter-anchor">
-      <motion.div
-        animate={spriteAnimation}
-        transition={{ duration: isDefeated ? 1.5 : 0.25 }}
-        className="fighter-pose drop-shadow-2xl"
-        style={{ scaleX: isMirrored ? -1 : 1 }}
-      >
-        <SpriteImage
-          fighter={fighter}
-          pointing={pointing}
-          frozen={paused}
-          label={`${fighter.name} ${pointing ? "pointing" : "idle"}`}
-        />
-      </motion.div>
+      <div className="fighter-action">
+        <m.div
+          animate={spriteAnimation}
+          transition={{ duration: isDefeated ? 1.5 : 0.25 }}
+          className="fighter-pose drop-shadow-2xl"
+          style={{ scaleX: isMirrored ? -1 : 1 }}
+        >
+          <SpriteImage
+            fighter={fighter}
+            pointing={pointing}
+            frozen={paused}
+            label={`${fighter.name} ${pointing ? "pointing" : "idle"}`}
+          />
+        </m.div>
+      </div>
     </div>
   );
 });

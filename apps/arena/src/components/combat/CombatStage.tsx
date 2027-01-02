@@ -36,13 +36,15 @@ export function CombatStage({
 }) {
   const isASpeaking = turn.speaker_id === fighterA.id;
 
+  const playing = !intro && !isComplete;
   const turnWord =
-    turn.callout && rawText.length > turn.callout.offset
+    playing && turn.callout && rawText.length > turn.callout.offset
       ? turn.callout.kind === "counter"
         ? "COUNTER!"
         : "OBJECTION!"
       : null;
-  const impact = turn.intent === "closing" ? "POW!" : "BAM!";
+  const impact =
+    playing && landed ? (turn.intent === "closing" ? "POW!" : "BAM!") : null;
   const speakerName = isASpeaking ? fighterA.name : fighterB.name;
   return (
     <>
@@ -51,16 +53,14 @@ export function CombatStage({
       >
         {[fighterA, fighterB].map((fighter, i) => {
           const active = turn.speaker_id === fighter.id;
-          const word = active ? turnWord : landed ? impact : null;
+          const word = active ? turnWord : impact;
           return (
             <div
               key={fighter.id}
-              className={`stage-fighter ${active && turnWord ? "lunge" : landed && !active ? "hit" : ""}`}
+              className={`stage-fighter ${word ? (active ? "lunge" : "hit") : ""}`}
             >
               <div className="callout-slot">
-                {!isComplete && word && (
-                  <Callout key={turn.id} word={word} paused={paused} />
-                )}
+                {word && <Callout key={turn.id} word={word} paused={paused} />}
               </div>
               <FighterSprite
                 fighter={fighter}
@@ -68,7 +68,7 @@ export function CombatStage({
                 origin={origins[i]}
                 paused={paused}
                 facing={fighter === fighterA ? "right" : "left"}
-                pointing={active && (!!turnWord || landed)}
+                pointing={active && !!(turnWord || impact)}
                 verdict={verdict}
                 userVote={userVote}
               />
@@ -76,7 +76,7 @@ export function CombatStage({
           );
         })}
       </div>
-      {!intro && !isComplete && (
+      {playing && (
         <DialogueBox
           following={following}
           onFollow={onFollow}

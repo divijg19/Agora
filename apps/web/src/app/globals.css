@@ -45,6 +45,9 @@
   display: flex;
   width: max-content;
   animation: marquee 20s linear infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
   will-change: transform;
 }
 
